@@ -6,7 +6,8 @@
  *
  * - ship day: a selected weekday that is not a holiday or an excluded date,
  * - cutoff: the time set for that weekday, moved N days back (0 = same day),
- * - delivery: the Nth delivery day after shipping, skipping no-delivery days and holidays (0 = no date).
+ * - delivery: the Nth delivery day after shipping, skipping no-delivery days and holidays (0 = no date),
+ * - full day: with an order limit set, a ship day that already has that many orders gets no slot.
  *
  * A method schedule is the same options with overridden days, cutoffs, offsets and optionally delivery days,
  * see STDD_Plugin::schedule($method). Holidays, excluded dates and no-delivery days are shared.
@@ -35,6 +36,12 @@ final class STDD_Schedule
 
     /** @var string|null Shipping method instance ID ("flat_rate:3"), null = global. Last argument of the filters. */
     private $method;
+
+    /** @var array{from:string,counts:array<string,int>}|null Orders per ship date from a day on. One count for all schedules. */
+    private static $order_counts = null;
+
+    /** @var int Order left out of the counts: the one the customer is paying for again. */
+    private static $ignored_order = 0;
 
     public function __construct(array $options, ?DateTimeZone $tz = null, ?string $method = null)
     {
@@ -154,11 +161,21 @@ final class STDD_Schedule
      */
     public function is_blocked(string $ymd): bool
     {
-        if ($this->is_excluded_date($ymd)) {
-            return true;
-        }
+        return $this->is_excluded_date($ymd) || $this->is_blocked_holiday($ymd);
+    }
 
+    private function is_blocked_holiday(string $ymd): bool
+    {
         return $this->is_holiday($ymd) && !in_array($ymd, (array) ($this->options['excluded_holiday_dates'] ?? []), true);
+    }
+
+    /**
+     * A ship day if it were not manually excluded. Orders can still sit on an excluded date
+     * (placed before the exclusion, or moved there in the order admin), so the orders list filter keeps it.
+     */
+    public function could_ship(DateTimeImmutable $day): bool
+    {
+        return $this->is_shipping_weekday($day) && !$this->is_blocked_holiday($day->format('Y-m-d'));
     }
 
     public function is_shipping_day(DateTimeImmutable $day): bool
@@ -264,7 +281,7 @@ final class STDD_Schedule
 
             $cutoff = $this->cutoff_for($day);
 
-            if ($cutoff <= $now) {
+            if ($cutoff <= $now || $this->is_full($day->format('Y-m-d'))) {
                 continue;
             }
 
@@ -363,6 +380,113 @@ final class STDD_Schedule
         }
 
         return strtr($text, $replace);
+    }
+
+    /* ---------------------------------------------------------
+     * Order limit per ship day
+     * --------------------------------------------------------- */
+
+    /**
+     * Limit of orders per ship day, 0 = none. Only the checkout module stores ship dates, so without it there is no limit.
+     */
+    public function max_orders(): int
+    {
+        return empty($this->options['checkout_enabled']) ? 0 : max(0, (int) ($this->options['checkout_max_orders'] ?? 0));
+    }
+
+    /**
+     * Whether a ship day has reached the order limit. All shipping methods share one count.
+     */
+    public function is_full(string $ymd): bool
+    {
+        $max = $this->max_orders();
+
+        if ($max <= 0) {
+            return false;
+        }
+
+        $count = self::order_count($ymd);
+
+        return (bool) apply_filters('stdd_is_full_day', $count >= $max, $ymd, $count, $max, $this->method);
+    }
+
+    /**
+     * Order statuses (without the "wc-" prefix) that do not take a place in the day's limit.
+     */
+    public static function uncounted_statuses(): array
+    {
+        // The filter may return slugs with the prefix; the status change hooks and the count query compare one form.
+        return array_map([self::class, 'status_slug'], (array) apply_filters('stdd_uncounted_order_statuses', ['cancelled', 'refunded', 'failed', 'checkout-draft']));
+    }
+
+    /** Order status without the "wc-" prefix. */
+    public static function status_slug($status): string
+    {
+        return (string) preg_replace('/^wc-/', '', (string) $status);
+    }
+
+    /**
+     * Orders with a ship date. One grouped query per request covers every day from the first one asked for.
+     */
+    public static function order_count(string $ymd): int
+    {
+        if (null === self::$order_counts || $ymd < self::$order_counts['from']) {
+            self::$order_counts = ['from' => $ymd, 'counts' => self::load_order_counts($ymd)];
+        }
+
+        return self::$order_counts['counts'][$ymd] ?? 0;
+    }
+
+    /** After an order was saved or changed status in this request. */
+    public static function reset_order_counts(): void
+    {
+        self::$order_counts = null;
+    }
+
+    /**
+     * Leaves one order out of the counts, so a customer paying again for an unpaid order does not block their own date.
+     */
+    public static function ignore_order(int $order_id): void
+    {
+        if ($order_id !== self::$ignored_order) {
+            self::$ignored_order = $order_id;
+            self::$order_counts  = null;
+        }
+    }
+
+    private static function load_order_counts(string $from): array
+    {
+        global $wpdb;
+
+        $skip = ['trash', 'auto-draft'];
+        foreach (self::uncounted_statuses() as $status) {
+            $skip[] = 'wc-' . $status;
+        }
+        $in   = implode(',', array_fill(0, count($skip), '%s'));
+        $hpos = class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- one grouped count for many days (CRUD would be a query per day), $in holds only %s placeholders, kept for the request.
+        if ($hpos) {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT m.meta_value AS ship, COUNT(DISTINCT o.id) AS orders FROM %i o INNER JOIN %i m ON m.order_id = o.id
+                WHERE o.type = 'shop_order' AND m.meta_key = %s AND m.meta_value >= %s AND o.id <> %d AND o.status NOT IN ($in) GROUP BY m.meta_value",
+                array_merge([$wpdb->prefix . 'wc_orders', $wpdb->prefix . 'wc_orders_meta', STDD_Checkout::META_SHIP, $from, self::$ignored_order], $skip)
+            ));
+        } else {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT m.meta_value AS ship, COUNT(DISTINCT p.ID) AS orders FROM %i p INNER JOIN %i m ON m.post_id = p.ID
+                WHERE p.post_type = 'shop_order' AND m.meta_key = %s AND m.meta_value >= %s AND p.ID <> %d AND p.post_status NOT IN ($in) GROUP BY m.meta_value",
+                array_merge([$wpdb->posts, $wpdb->postmeta, STDD_Checkout::META_SHIP, $from, self::$ignored_order], $skip)
+            ));
+        }
+        // phpcs:enable
+
+        $counts = [];
+        foreach ((array) $rows as $row) {
+            $counts[(string) $row->ship] = (int) $row->orders;
+        }
+
+        return $counts;
     }
 
     /* ---------------------------------------------------------
