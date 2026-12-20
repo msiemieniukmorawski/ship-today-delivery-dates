@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-orange" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-orange" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/WordPress-6.8%2B-21759b?logo=wordpress&logoColor=white" alt="WordPress 6.8+">
   <img src="https://img.shields.io/badge/WooCommerce-9.4%2B-96588a?logo=woocommerce&logoColor=white" alt="WooCommerce 9.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white" alt="PHP 7.4+">
@@ -601,6 +601,13 @@ ship-today-delivery-dates/
 - **Paid:** configuration for your store, matching your theme, carrier integrations and custom changes: [ms-m.pl](https://ms-m.pl).
 
 ## Changelog
+
+### 1.1.0
+
+- New: optional order limit per ship day (Checkout section, "Maximum orders per ship day"). A full day disappears from the date tiles and the widget.
+- New: the ship date filter in the orders list shows the nearest ship date, the 5 dates before it and the 5 after it.
+- Dates excluded by hand stay in the orders list filter, marked as excluded.
+- Tested with WordPress 7.2 and WooCommerce 11.4.
 
 ### 1.0.0
 

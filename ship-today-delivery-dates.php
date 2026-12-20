@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Ship Today & Delivery Dates for WooCommerce
  * Description: Countdown to the order cutoff time with the next ship and delivery dates (shortcode [stdd_notice]), plus an optional ship date choice at checkout.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.8
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('STDD_VERSION', '1.0.0');
+define('STDD_VERSION', '1.1.0');
 define('STDD_FILE', __FILE__);
 
 require_once __DIR__ . '/includes/class-stdd-schedule.php';

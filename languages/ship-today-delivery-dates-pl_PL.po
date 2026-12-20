@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Ship Today & Delivery Dates for WooCommerce 1.0.0\n"
+"Project-Id-Version: Ship Today & Delivery Dates for WooCommerce 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ship-today-delivery-dates\n"
 "Last-Translator: MS-M.pl\n"
 "Language-Team: Polish\n"
