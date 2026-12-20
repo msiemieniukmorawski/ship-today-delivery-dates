@@ -14,7 +14,7 @@
  * Text Domain: ship-today-delivery-dates
  * Domain Path: /languages
  * WC requires at least: 9.4
- * WC tested up to: 11.2
+ * WC tested up to: 11.4
  */
 
 if (!defined('ABSPATH')) {
@@ -64,6 +64,7 @@ final class STDD_Plugin
     const CHECKOUT_TAB_KEYS = [
         'checkout_enabled',
         'checkout_count',
+        'checkout_max_orders',
         'checkout_preselect',
         'checkout_label',
         'checkout_primary',
@@ -467,7 +468,7 @@ final class STDD_Plugin
      * Cached pages hold the initial text from render time. JS recalculates the slot, but purging at the cutoff
      * keeps the initial text right too.
      */
-    private function purge_cache()
+    public function purge_cache()
     {
         do_action('litespeed_purge_all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache action.
         do_action('stdd_purge_cache');
@@ -694,6 +695,7 @@ final class STDD_Plugin
         add_settings_field('checkout_enabled', __('Module', 'ship-today-delivery-dates'), [$this, 'field_checkout_enabled'], self::CHECKOUT_PAGE, 'stdd_checkout');
         add_settings_field('checkout_placement', __('Position', 'ship-today-delivery-dates'), [$this, 'field_checkout_placement'], self::CHECKOUT_PAGE, 'stdd_checkout', $module_row);
         add_settings_field('checkout_tiles', __('Tiles', 'ship-today-delivery-dates'), [$this, 'field_checkout_tiles'], self::CHECKOUT_PAGE, 'stdd_checkout', $module_row);
+        add_settings_field('checkout_max_orders', __('Order limit', 'ship-today-delivery-dates'), [$this, 'field_checkout_max_orders'], self::CHECKOUT_PAGE, 'stdd_checkout', $module_row);
         add_settings_field('checkout_texts', __('Texts', 'ship-today-delivery-dates'), [$this, 'field_checkout_texts'], self::CHECKOUT_PAGE, 'stdd_checkout', $module_row);
         // No class: this toggle matters exactly when the module is off.
         add_settings_field('checkout_display', __('Dates in orders', 'ship-today-delivery-dates'), [$this, 'field_checkout_display'], self::CHECKOUT_PAGE, 'stdd_checkout');
@@ -842,6 +844,7 @@ final class STDD_Plugin
 
         $options['checkout_enabled']   = !empty($input['checkout_enabled']);
         $options['checkout_count']     = max(1, min(12, (int) ($input['checkout_count'] ?? 6)));
+        $options['checkout_max_orders'] = max(0, (int) ($input['checkout_max_orders'] ?? 0));
         $options['checkout_preselect'] = !empty($input['checkout_preselect']);
         $options['checkout_label']     = sanitize_text_field($input['checkout_label'] ?? '') ?: __('Delivery date', 'ship-today-delivery-dates');
         $options['checkout_primary']   = in_array($input['checkout_primary'] ?? '', ['delivery', 'ship'], true) ? $input['checkout_primary'] : 'delivery';
@@ -991,6 +994,7 @@ final class STDD_Plugin
             'countdown_show_seconds' => true,
             'checkout_enabled' => false,
             'checkout_count' => 6,
+            'checkout_max_orders' => 0, // orders per ship day, 0 = no limit
             'checkout_preselect' => true,
             'checkout_label' => __('Delivery date', 'ship-today-delivery-dates'),
             'checkout_primary' => 'delivery', // large text on the tile: 'delivery' or 'ship'
@@ -1539,6 +1543,21 @@ final class STDD_Plugin
             </label>
             <span class="description"><?php esc_html_e('(HEX, empty = dark gray)', 'ship-today-delivery-dates'); ?></span>
         </p>
+        <?php
+    }
+
+    public function field_checkout_max_orders()
+    {
+        $o = $this->get_options();
+        ?>
+        <p>
+            <label>
+                <?php esc_html_e('Maximum orders per ship day:', 'ship-today-delivery-dates'); ?>
+                <input type="number" min="0" step="1" name="<?php echo esc_attr(self::OPTION_KEY); ?>[checkout_max_orders]" value="<?php echo esc_attr((int) $o['checkout_max_orders']); ?>" style="width:80px" />
+            </label>
+            <span class="description"><?php esc_html_e('(0 = no limit)', 'ship-today-delivery-dates'); ?></span>
+        </p>
+        <p class="description"><?php esc_html_e('A day that reaches the limit disappears from the checkout tiles and the widget moves on to the next date. Cancelled, refunded and failed orders are not counted. A date set by hand in the order edit screen is not checked against the limit.', 'ship-today-delivery-dates'); ?></p>
         <?php
     }
 

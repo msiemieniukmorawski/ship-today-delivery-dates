@@ -4,7 +4,7 @@
  *
  * Run: wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-schedule-test.php
  * Needs PL holidays for 2026-2027 and the pl_PL locale: templates and expected texts are Polish because they check the pl_PL translation.
- * Does not change saved settings, configurations go straight to STDD_Schedule.
+ * Does not change saved settings, configurations go straight to STDD_Schedule. The order limit cases create a few orders and delete them.
  */
 
 if (!defined('ABSPATH')) {
@@ -211,4 +211,106 @@ foreach ([['DE-BY', 'DE', true], ['DE-BY-AU', 'DE', true], ['CH-AG-BA-BA', 'CH',
     printf("%s  region: %-14s (%s) %s\n", $ok ? 'OK  ' : 'FAIL', $code, $country, var_export($got, true));
 }
 
+// Order limit per ship day: real orders with a ship date, removed at the end. Monday 2027-03-01, limit 2.
+$limit    = array_merge($legacy, ['checkout_enabled' => true, 'checkout_max_orders' => 2]);
+$monday   = new DateTimeImmutable('2027-03-01 10:00', $tz);
+$orders   = [];
+$first    = function (array $options) use ($tz, $monday) {
+    STDD_Schedule::reset_order_counts();
+    $slot = (new STDD_Schedule($options, $tz))->slots(1, $monday)[0] ?? null;
+    return $slot ? $slot['ship']->format('Y-m-d') : '-';
+};
+$place    = function ($status) use (&$orders) {
+    $order = wc_create_order(['status' => $status]);
+    $order->update_meta_data(STDD_Checkout::META_SHIP, '2027-03-01');
+    $order->save();
+    $orders[] = $order;
+    return $order;
+};
+// [label, step, options, expected first ship date]
+$limit_cases = [
+    ['no orders', null, $limit, '2027-03-01'],
+    ['1 of 2 orders', function () use ($place) { $place('processing'); }, $limit, '2027-03-01'],
+    ['2 of 2 orders: day is full', function () use ($place) { $place('pending'); }, $limit, '2027-03-02'],
+    ['limit 3', null, array_merge($limit, ['checkout_max_orders' => 3]), '2027-03-01'],
+    ['limit 0 = none', null, array_merge($limit, ['checkout_max_orders' => 0]), '2027-03-01'],
+    ['module off = no limit', null, array_merge($limit, ['checkout_enabled' => false]), '2027-03-01'],
+    ['draft order not counted', function () use ($place) { $place('checkout-draft'); }, array_merge($limit, ['checkout_max_orders' => 3]), '2027-03-01'],
+    ['customer paying again for own order', function () use (&$orders) { STDD_Schedule::ignore_order($orders[1]->get_id()); }, $limit, '2027-03-01'],
+    ['other customer: still full', function () { STDD_Schedule::ignore_order(0); }, $limit, '2027-03-02'],
+    ['cancelled order frees a place', function () use (&$orders) { $orders[0]->update_status('cancelled'); }, $limit, '2027-03-01'],
+];
+try {
+    foreach ($limit_cases as [$label, $step, $options, $expected]) {
+        if ($step) {
+            $step();
+        }
+        $got   = $first($options);
+        $ok    = $got === $expected;
+        $fail += $ok ? 0 : 1;
+        printf("%s  limit: %-38s ship %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $got, $ok ? '' : "  (expected: {$expected})");
+    }
+} finally {
+    foreach ($orders as $order) {
+        $order->delete(true);
+    }
+    STDD_Schedule::ignore_order(0);
+    STDD_Schedule::reset_order_counts();
+}
+
+// Orders list filter: the nearest real ship date, 5 dates before it and 5 after it. An excluded date stays in and counts
+// as one of them, a holiday does not. Tuesday 2026-10-27, ship Mon and Wed, Wed Oct 28 excluded, Wed Nov 11 is a holiday.
+$excluded_dates  = '28-10-2026';
+$options_fixture = function () use (&$excluded_dates) {
+    return ['delivery_days' => [1, 3], 'excluded_dates' => $excluded_dates, 'country_code' => 'PL'];
+};
+$no_methods      = function () {
+    return [];
+};
+$tuesday         = function () use ($tz) {
+    return new DateTimeImmutable('2026-10-27 10:00', $tz);
+};
+add_filter('pre_option_' . STDD_Plugin::OPTION_KEY, $options_fixture);
+add_filter('pre_option_' . STDD_Plugin::METHOD_KEY, $no_methods);
+add_filter('stdd_now', $tuesday, 99);
+$cache->setValue($plugin, null);
+
+$checkout      = (new ReflectionClass('STDD_Checkout'))->newInstanceWithoutConstructor();
+$checkout_prop = new ReflectionProperty($checkout, 'plugin');
+$checkout_prop->setAccessible(true);
+$checkout_prop->setValue($checkout, $plugin);
+
+$list     = $checkout->filter_dates();
+$expected = ['2026-10-14', '2026-10-19', '2026-10-21', '2026-10-26', '2026-10-28', '2026-11-02', '2026-11-04', '2026-11-09', '2026-11-16', '2026-11-18', '2026-11-23'];
+$excluded = $plugin->schedule()->date('2026-10-28');
+// [label, got, expected]
+$filter_cases = [
+    ['dates around the nearest Nov 2', implode(',', $list['dates']), implode(',', $expected)],
+    ['nearest skips the excluded Oct 28', $list['nearest'], '2026-11-02'],
+    ['excluded date is not a ship day', var_export($plugin->schedule()->is_shipping_day($excluded), true), 'false'],
+    ['excluded date could ship', var_export($plugin->schedule()->could_ship($excluded), true), 'true'],
+];
+
+// The same Tuesday without an excluded date: Oct 28 is the nearest one.
+$excluded_dates = '';
+$cache->setValue($plugin, null);
+$list           = $checkout->filter_dates();
+$expected       = ['2026-10-12', '2026-10-14', '2026-10-19', '2026-10-21', '2026-10-26', '2026-10-28', '2026-11-02', '2026-11-04', '2026-11-09', '2026-11-16', '2026-11-18'];
+$filter_cases[] = ['no excluded date: dates', implode(',', $list['dates']), implode(',', $expected)];
+$filter_cases[] = ['no excluded date: nearest', $list['nearest'], '2026-10-28'];
+foreach ($filter_cases as [$label, $got, $want]) {
+    $ok    = $got === $want;
+    $fail += $ok ? 0 : 1;
+    printf("%s  filter: %-32s %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $got, $ok ? '' : "  (expected: {$want})");
+}
+
+remove_filter('pre_option_' . STDD_Plugin::OPTION_KEY, $options_fixture);
+remove_filter('pre_option_' . STDD_Plugin::METHOD_KEY, $no_methods);
+remove_filter('stdd_now', $tuesday, 99);
+$cache->setValue($plugin, null);
+
 echo $fail ? "\n{$fail} failed\n" : "\nAll cases OK\n";
+
+if ($fail && defined('WP_CLI') && WP_CLI) {
+    WP_CLI::halt(1);
+}

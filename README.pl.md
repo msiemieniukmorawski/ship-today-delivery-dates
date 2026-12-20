@@ -84,6 +84,7 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
   zamówień z sortowaniem i filtrem.
 - **Godziny graniczne zależne od metody wysyłki** (np. paczkomat do 15:00, kurier do 13:00): kafelki i walidacja wg wybranej metody,
   zmiana metody przelicza kafelki.
+- **Limit zamówień na dzień wysyłki** - dzień, który osiągnął limit, znika z kafelków, a widget przechodzi do następnego terminu.
 - Odbiór osobisty nie wymaga daty. Zgodność z HPOS.
 
 **Dla programistów**
@@ -113,7 +114,7 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 |---|---|
 | WordPress | 6.8+ (od 6.8 WordPress sam ładuje tłumaczenia z `languages/` wtyczki) |
 | PHP | 7.4+ |
-| WooCommerce | 9.4+ (sprawdzone do 11.2). Checkout blokowy z wyborem terminu: **10.1+** - na starszym blok się nie rejestruje, zamówienia przechodzą bez daty. |
+| WooCommerce | 9.4+ (sprawdzone do 11.4). Checkout blokowy z wyborem terminu: **10.1+** - na starszym blok się nie rejestruje, zamówienia przechodzą bez daty. |
 | Uprawnienia | panel i zapis ustawień: `manage_woocommerce` (kierownik sklepu też może je zmieniać) |
 
 Zgodność z HPOS i z checkoutem blokowym jest zadeklarowana (`FeaturesUtil::declare_compatibility`). Kod zamówień używa CRUD
@@ -141,6 +142,7 @@ WooCommerce i obsługuje listę zamówień HPOS oraz starą tabelę postów.
 | Panel zamówienia: daty | z modułem | automatycznie | Box tylko, gdy zamówienie ma daty albo można je zmienić. |
 | Panel zamówienia: zmiana daty wysyłki | tak, z modułem | Daty w zamówieniach | Wyłączone: daty tylko do odczytu. |
 | Kolumna „Wysyłka”, sortowanie, filtr na liście zamówień | tak, z modułem | Daty w zamówieniach | HPOS i stara tabela postów. |
+| Limit zamówień na dzień wysyłki | **nie** (0 = bez limitu) | Sekcja Checkout → Limit zamówień | Jeden licznik dla wszystkich metod wysyłki. Zamówienia anulowane, zwrócone i nieudane nie są liczone. |
 | Daty istniejących zamówień przy wyłączonym module | **nie** | Daty w zamówieniach | Włączone: wiersze w mailach/podziękowaniu/Moim koncie, panel (tylko odczyt) i lista działają bez modułu, wg przełączników wyżej. |
 | Czyszczenie cache o godzinie granicznej | tak, gdy aktywny LiteSpeed Cache albo podpięta akcja `stdd_purge_cache` | Zaawansowane → Funkcje opcjonalne | Po zapisie ustawień cache jest czyszczony zawsze. |
 | WPML | tak, gdy aktywny WPML | Zaawansowane → Funkcje opcjonalne | Cztery teksty widgetu rejestrowane przy zapisie ustawień i pokazywane w tłumaczeniu. |
@@ -340,11 +342,22 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
 - Panel zamówienia: daty i pole „Zmień datę wysyłki” (dostawa przeliczana automatycznie, notatka w zamówieniu z nazwą użytkownika).
   Puste pole usuwa daty. Błędna data (np. 31.02) nie jest zapisywana, panel pokazuje komunikat. Klient nie dostaje powiadomienia o zmianie.
 - Lista zamówień (HPOS i stara): kolumna „Wysyłka” za datą zamówienia, sortowanie i filtr „Wysyłka: dd.mm.rrrr”
-  (dni wysyłki od 14 dni wstecz do 31 dni w przód). Sortowanie pokazuje tylko zamówienia z datą z tego modułu.
+  (najbliższa data z faktyczną wysyłką z dopiskiem „(najbliższa)”, do tego 5 dat przed nią i 5 po niej; daty wykluczone ręcznie
+  zostają na liście z dopiskiem „(data wykluczona)” i wliczają się do tych 5, ale data wykluczona nigdy nie jest najbliższą).
+  Sortowanie pokazuje tylko zamówienia z datą z tego modułu.
+- Limit zamówień („Maksymalna liczba zamówień na dzień wysyłki”, 0 = bez limitu): dzień z taką liczbą zamówień nie dostaje terminu,
+  więc znika z kafelków, widgetu i walidacji (zamówienie jest odrzucane z komunikatem o niedostępnym terminie). Wszystkie metody
+  wysyłki mają jeden wspólny licznik. Zamówienia anulowane, zwrócone, nieudane i szkice nie są liczone (filtr
+  `stdd_uncounted_order_statuses`), a klient, który ponownie płaci za nieopłacone zamówienie, zachowuje swoją datę. Data ustawiona
+  w panelu zamówienia nie jest sprawdzana z limitem. Cache stron jest czyszczony, gdy dzień się zapełni albo zwolni się w nim miejsce,
+  także po przeniesieniu zamówienia z datą wysyłki do kosza, przywróceniu go albo usunięciu. Zamówienia składane w tej samej chwili
+  na ten sam dzień są sprawdzane po kolei, więc razem nie przekroczą limitu; zamówienie czeka tylko na zapisanie poprzedniego,
+  nie na jego opłacenie, i to najwyżej 25 sekund; potem klient dostaje prośbę o ponowne złożenie zamówienia (sklep jest zajęty),
+  inny komunikat niż przy pełnym dniu.
 
 **Checkout blokowy**
 
-Wymaga WooCommerce 10.1+ (sprawdzone na 11.3). Na starszej wersji blok się nie rejestruje.
+Wymaga WooCommerce 10.1+ (sprawdzone na 11.4). Na starszej wersji blok się nie rejestruje.
 
 W checkoucie blokowym termin wybiera się z tych samych kafelków co w klasycznym, w bloku **„Ship date”** (`stdd/ship-date`,
 blok wewnętrzny formularza checkoutu, rodzic `woocommerce/checkout-fields-block`):
@@ -458,6 +471,8 @@ Do API idzie tylko kod kraju, kod języka i zakres dat - bez danych klientów (s
 | `stdd_is_shipping_day` | `bool $is`, `string $ymd`, `?string $method` | Własne dni wysyłki / blokady. |
 | `stdd_cutoff_time` | `string $time` (`H:i`), `int $weekday` (1 = pn), `string $ship_ymd`, `?string $method` | Inna godzina graniczna dla konkretnego dnia. |
 | `stdd_slots` | `array $slots`, `int $count`, `DateTimeImmutable $now`, `?string $method` | Zmiana listy terminów (widget, checkout, walidacja). |
+| `stdd_is_full_day` | `bool $full`, `string $ymd`, `int $count`, `int $max`, `?string $method` | Czy dzień wysyłki osiągnął limit zamówień. |
+| `stdd_uncounted_order_statuses` | `string[] $statuses` | Statusy zamówień (bez `wc-`), których limit zamówień nie liczy. |
 | `stdd_text` | `string $text`, `string $state` (`next`, `before`, `after`, `not_shipping`), `string $mode`, `?string $method` | Tekst widgetu przed wstawieniem tokenów. |
 | `stdd_load_assets` | `bool $load` (wykryty shortcode albo Automatyczne wyświetlanie na tej stronie) | `true` = JS i CSS widgetu w `<head>` na tej stronie. Potrzebne, gdy widget przychodzi w treści doładowanej AJAX-em (popup, PJAX). |
 

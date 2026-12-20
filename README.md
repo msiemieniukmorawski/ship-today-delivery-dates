@@ -84,6 +84,7 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
   column with sorting and a filter.
 - **Cutoff times per shipping method** (e.g. parcel locker until 15:00, courier until 13:00): tiles and validation follow the selected
   method, and changing the method recalculates the tiles.
+- **Order limit per ship day** - a day that has reached the limit disappears from the tiles and the widget moves on to the next date.
 - Local pickup doesn't require a date. HPOS compatible.
 
 **For developers**
@@ -113,7 +114,7 @@ Holidays download by themselves right after activation (WP-Cron). To get them im
 |---|---|
 | WordPress | 6.8+ (since 6.8 WordPress loads translations from the plugin's `languages/` directory by itself) |
 | PHP | 7.4+ |
-| WooCommerce | 9.4+ (tested up to 11.2). Date choice at block checkout: **10.1+** - on older versions the block isn't registered and orders go through without a date. |
+| WooCommerce | 9.4+ (tested up to 11.4). Date choice at block checkout: **10.1+** - on older versions the block isn't registered and orders go through without a date. |
 | Permissions | admin page and saving settings: `manage_woocommerce` (shop managers can change them too) |
 
 HPOS and block checkout compatibility are declared (`FeaturesUtil::declare_compatibility`). The order code uses WooCommerce CRUD
@@ -141,6 +142,7 @@ and supports both the HPOS orders list and the legacy posts table.
 | Order admin: dates | with the module | automatic | The box appears only when the order has dates or they can be changed. |
 | Order admin: changing the ship date | yes, with the module | Dates in orders | Off: the dates are read-only. |
 | "Shipping" column, sorting and filter in the orders list | yes, with the module | Dates in orders | HPOS and the legacy posts table. |
+| Order limit per ship day | **no** (0 = no limit) | Checkout section → Order limit | One count for all shipping methods. Cancelled, refunded and failed orders are not counted. |
 | Dates of existing orders while the module is off | **no** | Dates in orders | On: rows in emails/thank-you page/My Account, the order admin (read-only) and the list work without the module, according to the switches above. |
 | Cache purge at the cutoff | yes, with LiteSpeed Cache active or the `stdd_purge_cache` action hooked | Advanced → Optional features | The cache is always purged after saving the settings. |
 | WPML | yes, with WPML active | Advanced → Optional features | Four widget texts are registered when saving the settings and shown translated. |
@@ -338,11 +340,21 @@ translations, so a store in Polish or German gets the translation without any ch
 - Order admin: the dates and a "Change ship date" field (delivery recalculated automatically, order note with the user name).
   An empty field removes the dates. An invalid date (e.g. 31.02) isn't saved and the admin shows a message. The customer isn't notified of the change.
 - Orders list (HPOS and legacy): a "Shipping" column after the order date, sorting and a ship date filter
-  (ship dates from 14 days back to 31 days ahead). Sorting shows only orders with a date from this module.
+  (the nearest date that really ships, marked "nearest", then the 5 dates before it and the 5 after it; manually excluded dates
+  stay on the list, marked "excluded date", and count among those 5, but an excluded date is never the nearest one).
+  Sorting shows only orders with a date from this module.
+- Order limit ("Maximum orders per ship day", 0 = no limit): a day with that many orders gets no slot, so it disappears from
+  the tiles, the widget and the validation (the order is rejected with the "not available" message). All shipping methods share
+  one count. Cancelled, refunded, failed and draft orders are not counted (filter `stdd_uncounted_order_statuses`), and a customer
+  paying again for an unpaid order keeps their date. A date set in the order admin is not checked against the limit. The page
+  cache is purged when a day fills up or gets a free place again, also when an order with a ship date is trashed, restored or
+  deleted. Orders placed at the same moment for the same day are checked one at a time, so they cannot go over the limit together; an order
+  waits only until the one before it is saved, not until it is paid, and for up to 25 seconds; after that the customer is asked
+  to place the order again (the shop is busy), which is a different message from a full day.
 
 **Block checkout**
 
-Requires WooCommerce 10.1+ (tested on 11.3). On older versions the block isn't registered.
+Requires WooCommerce 10.1+ (tested on 11.4). On older versions the block isn't registered.
 
 At block checkout the date is picked from the same tiles as in the classic one, in the **"Ship date"** block (`stdd/ship-date`,
 an inner block of the checkout form, parent `woocommerce/checkout-fields-block`):
@@ -454,6 +466,8 @@ The API receives only the country code, language code and date range - no custom
 | `stdd_is_shipping_day` | `bool $is`, `string $ymd`, `?string $method` | Custom shipping days / blocks. |
 | `stdd_cutoff_time` | `string $time` (`H:i`), `int $weekday` (1 = Mon), `string $ship_ymd`, `?string $method` | A different cutoff for a specific day. |
 | `stdd_slots` | `array $slots`, `int $count`, `DateTimeImmutable $now`, `?string $method` | Change the date list (widget, checkout, validation). |
+| `stdd_is_full_day` | `bool $full`, `string $ymd`, `int $count`, `int $max`, `?string $method` | Whether a ship day has reached the order limit. |
+| `stdd_uncounted_order_statuses` | `string[] $statuses` | Order statuses (without `wc-`) left out of the order limit. |
 | `stdd_text` | `string $text`, `string $state` (`next`, `before`, `after`, `not_shipping`), `string $mode`, `?string $method` | Widget text before tokens are replaced. |
 | `stdd_load_assets` | `bool $load` (shortcode detected or Automatic display on this page) | `true` = widget JS and CSS in `<head>` on this page. Needed when the widget arrives in content loaded with AJAX (popup, PJAX). |
 

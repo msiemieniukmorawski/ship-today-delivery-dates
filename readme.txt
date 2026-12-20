@@ -2,7 +2,7 @@
 Contributors: smmarcin
 Tags: woocommerce, shipping, countdown, delivery date, cutoff time
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -30,12 +30,13 @@ Show customers how long they have to order so the parcel ships in the next slot:
 
 * Tiles with the next ship dates in the classic checkout, validated again when the order is placed (a slot whose cutoff has passed is rejected).
 * Stored in the order (HPOS compatible), shown on the thank-you page, in emails, in My Account and in the order admin, where the date can be changed.
-* "Shipping" column with sorting and a filter in the orders list.
+* "Shipping" column with sorting and a filter in the orders list. The filter lists the nearest ship date, the 5 dates before it and the 5 after it; dates excluded by hand stay on the list.
+* Optional limit of orders per ship day: a full day disappears from the tiles and the widget.
 * Not required for local pickup.
 
 **For developers**
 
-Functions `stdd_get_slots()`, `stdd_delivery_for_ship_date()`, `stdd_is_blocked_date()`, `stdd_is_shipping_day()`, filters for the current time, shipping days, cutoff times, slots and texts, the `stdd_purge_cache` action and `window.StddNotice.init()` in JavaScript. The widget's JS and CSS load only on pages that contain the widget; use the `stdd_load_assets` filter to force them, e.g. for content loaded with AJAX.
+Functions `stdd_get_slots()`, `stdd_delivery_for_ship_date()`, `stdd_is_blocked_date()`, `stdd_is_shipping_day()`, filters for the current time, shipping days, cutoff times, slots and texts, the `stdd_is_full_day` and `stdd_uncounted_order_statuses` filters for the order limit, the `stdd_purge_cache` action and `window.StddNotice.init()` in JavaScript. The widget's JS and CSS load only on pages that contain the widget; use the `stdd_load_assets` filter to force them, e.g. for content loaded with AJAX.
 
 **Language note**
 
@@ -68,6 +69,10 @@ Check WooCommerce → Settings → Delivery dates → Checkout: it tells you whe
 = Can I change the texts on the date tiles and in the checkout messages? =
 
 Yes, in WooCommerce → Settings → Delivery dates → Checkout → "Texts": the large text and the second line of the tiles (with tokens such as `{delivery_short}`, `{ship_short}`, `{ship_when}`, `{cutoff_when}`; an empty second line hides it), the labels of the ship and delivery date rows in emails, and the four checkout messages (`{field}`, `{slot}`, `{next_slot}`). Empty fields use the default, translated texts.
+
+= Can I limit the number of orders per ship day? =
+
+Yes. Enable the Checkout module and set "Maximum orders per ship day" in the Checkout section (0 means no limit). A day that has reached the limit disappears from the date tiles and the widget moves on to the next date. All shipping methods share one count. Cancelled, refunded, failed and draft orders are not counted. Orders placed at the same moment for the same day are checked one at a time. If a great many customers order for the same day at once, a customer may wait a few seconds and, after 25 seconds, be asked to place the order again ("The shop is busy right now"), which is a different message from a full day.
 
 = Can shipping methods have different cutoff times? =
 

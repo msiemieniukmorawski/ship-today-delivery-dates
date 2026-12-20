@@ -23,6 +23,21 @@ final class STDD_Checkout
     const COLUMN       = 'stdd_ship';
     const FILTER_PARAM = 'stdd_ship_filter';
 
+    /** Orders list filter: ship dates before and after the nearest one. */
+    const FILTER_BEFORE = 5;
+    const FILTER_AFTER  = 5;
+
+    /**
+     * Seconds a checkout waits for the others that are placing an order for the same ship day. A day is locked only from
+     * the availability check until the order is saved, without the payment, but a queue of 30 simultaneous checkouts took
+     * up to 15 s to clear, so 10 s turned customers away from a day that was not full. Longer than that would leave the
+     * customer staring at a spinner, and the wait is not CPU time, so it does not count towards max_execution_time.
+     */
+    const LOCK_TIMEOUT = 25;
+
+    /** @var bool Whether the last lock_day() call failed (timeout or database error), not a full day. */
+    private $lock_failed = false;
+
     /** Markup of the classic checkout field, for wp_kses() when printing. */
     const ALLOWED_HTML = [
         'fieldset' => ['class' => true, 'id' => true, 'data-stdd-checkout' => true, 'style' => true],
@@ -43,6 +58,12 @@ final class STDD_Checkout
 
     /** @var bool Date change field in the order admin (module on and toggle on). */
     private $admin_edit = false;
+
+    /** @var array<string,string> Named database locks held by this request, by ship date. */
+    private $locks = [];
+
+    /** @var array<int,bool> Orders with a ship date that are being deleted. */
+    private $deleting = [];
 
     public function __construct(STDD_Plugin $plugin)
     {
@@ -77,6 +98,201 @@ final class STDD_Checkout
         if (!empty($o['checkout_admin_edit'])) {
             $this->admin_edit = true;
             add_action('woocommerce_process_shop_order_meta', [$this, 'admin_order_save'], 20, 2);
+        }
+
+        if ($plugin->schedule()->max_orders() > 0) {
+            // The order is saved and counted from here on, so its day is unlocked before the payment gateway runs.
+            // Classic checkout: right after the order is saved. Block checkout: after the draft has moved to pending.
+            add_action('woocommerce_checkout_order_created', [$this, 'release_after_save'], 1);
+            add_action('woocommerce_store_api_checkout_order_processed', [$this, 'release_after_save'], 1);
+            // Classic checkout creates the order as pending; the block checkout moves its draft to pending (status change).
+            add_action('woocommerce_checkout_order_processed', [$this, 'limit_order_placed'], 20, 3);
+            add_action('woocommerce_order_status_changed', [$this, 'limit_status_changed'], 20, 4);
+            // Trash, restore and delete are not status changes. HPOS fires the WooCommerce actions, the legacy list the post ones.
+            foreach (['woocommerce_trash_order', 'woocommerce_untrash_order', 'trashed_post', 'untrashed_post'] as $hook) {
+                add_action($hook, [$this, 'limit_order_trashed']);
+            }
+            add_action('woocommerce_before_delete_order', [$this, 'limit_before_delete']);
+            add_action('before_delete_post', [$this, 'limit_before_delete']);
+            add_action('woocommerce_delete_order', [$this, 'limit_order_deleted']);
+            add_action('deleted_post', [$this, 'limit_order_deleted']);
+        }
+    }
+
+    /* ---------------------------------------------------------
+     * Order limit per ship day
+     * --------------------------------------------------------- */
+
+    /**
+     * The order the customer is paying for again keeps its place in the limit, so it must not block its own date.
+     */
+    private function ignore_own_order()
+    {
+        $order_id = function_exists('WC') && WC()->session ? absint(WC()->session->get('order_awaiting_payment')) : 0;
+
+        if ($order_id > 0) {
+            STDD_Schedule::ignore_order($order_id);
+        }
+    }
+
+    /**
+     * With an order limit, checkouts for one ship day run one at a time: the availability check and the saved order
+     * are separate steps, so simultaneous orders would all get the last free place. The lock is held until the order is
+     * saved in a counted status, see release_after_save(), and not through the payment: a slow gateway would keep the
+     * other checkouts waiting until they time out. Requests that end without an order release it on shutdown.
+     *
+     * @return bool False when the lock could not be taken, see lock_failed().
+     */
+    public function lock_day($ymd)
+    {
+        global $wpdb;
+
+        $this->lock_failed = false;
+
+        if (isset($this->locks[$ymd]) || $this->plugin->schedule()->max_orders() <= 0) {
+            return true;
+        }
+
+        // Lock names are shared by the whole database server and limited to 64 characters.
+        $name = 'stdd_' . md5(DB_NAME . $wpdb->prefix) . '_' . $ymd;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, no table data.
+        $result = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::LOCK_TIMEOUT));
+
+        if ('1' !== (string) $result) {
+            $this->lock_failed = true;
+
+            // NULL is an error (e.g. a cluster without named locks), 0 only a timeout. The order is rejected either way,
+            // so the shop owner needs a trace of the error.
+            if (null === $result && function_exists('wc_get_logger')) {
+                wc_get_logger()->error(
+                    sprintf('GET_LOCK returned NULL for ship day %s, the order was rejected. Database error: %s', $ymd, $wpdb->last_error ?: 'none'),
+                    ['source' => 'ship-today-delivery-dates']
+                );
+            }
+
+            return false;
+        }
+
+        if (!$this->locks) {
+            add_action('shutdown', [$this, 'release_locks']);
+        }
+        $this->locks[$ymd] = $name;
+
+        // Orders placed while this request was waiting.
+        STDD_Schedule::reset_order_counts();
+
+        return true;
+    }
+
+    /**
+     * The saved order takes its place in the count, so the next checkout can check the day. An order in a status that
+     * is not counted (a failed order paid again, a custom status) keeps the lock until the request ends.
+     */
+    /**
+     * Whether the last lock_day() call failed because of the wait or a database error, not because the day is full.
+     */
+    public function lock_failed()
+    {
+        return $this->lock_failed;
+    }
+
+    /**
+     * Message for a checkout that did not get the day lock: the shop is busy, the customer only has to try again.
+     */
+    public function busy_message()
+    {
+        return __('The shop is busy right now. Please place your order again.', 'ship-today-delivery-dates');
+    }
+
+    public function release_after_save($order)
+    {
+        if ($order instanceof WC_Order && !in_array(STDD_Schedule::status_slug($order->get_status()), STDD_Schedule::uncounted_statuses(), true)) {
+            $this->release_locks();
+        }
+    }
+
+    public function release_locks()
+    {
+        global $wpdb;
+
+        foreach ($this->locks as $name) {
+            $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, no table data.
+        }
+        $this->locks = [];
+    }
+
+    public function limit_order_placed($order_id, $posted, $order)
+    {
+        if ($order instanceof WC_Order) {
+            $this->limit_purge($order, true);
+        }
+    }
+
+    public function limit_status_changed($order_id, $from, $to, $order)
+    {
+        $uncounted = STDD_Schedule::uncounted_statuses();
+        $was       = !in_array(STDD_Schedule::status_slug($from), $uncounted, true);
+        $is        = !in_array(STDD_Schedule::status_slug($to), $uncounted, true);
+
+        if ($was !== $is && $order instanceof WC_Order) {
+            $this->limit_purge($order, $is);
+        }
+    }
+
+    /** Whether the order has a ship date, so it takes (or took) a place in a day's limit. */
+    private function holds_place($order_id)
+    {
+        $order = wc_get_order($order_id);
+
+        return $order instanceof WC_Order && '' !== (string) $order->get_meta(self::META_SHIP);
+    }
+
+    /**
+     * Trashed or restored order: its day may have a free place again or be full again.
+     */
+    public function limit_order_trashed($order_id)
+    {
+        if ($this->holds_place($order_id)) {
+            STDD_Schedule::reset_order_counts();
+            $this->plugin->purge_cache();
+        }
+    }
+
+    /** The ship date can only be read before the delete, the purge has to wait until the order is gone. */
+    public function limit_before_delete($order_id)
+    {
+        if ($this->holds_place($order_id)) {
+            $this->deleting[(int) $order_id] = true;
+        }
+    }
+
+    public function limit_order_deleted($order_id)
+    {
+        if (isset($this->deleting[(int) $order_id])) {
+            unset($this->deleting[(int) $order_id]);
+            STDD_Schedule::reset_order_counts();
+            $this->plugin->purge_cache();
+        }
+    }
+
+    /**
+     * Cached pages hold the widget's dates, so the cache is purged when a day has just filled up or has a free place again.
+     */
+    private function limit_purge(WC_Order $order, $added)
+    {
+        $ship = (string) $order->get_meta(self::META_SHIP);
+        $max  = $this->plugin->schedule()->max_orders();
+
+        if ('' === $ship || $max <= 0) {
+            return;
+        }
+
+        STDD_Schedule::ignore_order(0);
+        STDD_Schedule::reset_order_counts();
+
+        if (STDD_Schedule::order_count($ship) === ($added ? $max : $max - 1)) {
+            $this->plugin->purge_cache();
         }
     }
 
@@ -144,6 +360,8 @@ final class STDD_Checkout
      */
     private function field()
     {
+        $this->ignore_own_order();
+
         $o        = $this->plugin->get_options();
         $method   = $this->current_method();
         $schedule = $this->plugin->schedule($method);
@@ -390,9 +608,13 @@ final class STDD_Checkout
         }
         // phpcs:enable
 
-        $value = sanitize_text_field((string) $value);
+        // stdd_ship_date[]=x arrives as an array: no date.
+        if (!is_scalar($value)) {
+            return '';
+        }
 
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? $value : '';
+        // A real calendar date only: STDD_Schedule::date() throws on one like 2026-13-45.
+        return (string) stdd_normalize_ymd(sanitize_text_field((string) $value));
     }
 
     /**
@@ -402,6 +624,8 @@ final class STDD_Checkout
     {
         // By default the method selected at checkout (validation, saving, review row)
         $method = null === $method ? $this->current_method() : $method;
+
+        $this->ignore_own_order();
 
         foreach ($this->plugin->schedule($method)->slots(40, $now) as $slot) {
             if ($slot['ship']->format('Y-m-d') === $ship_ymd) {
@@ -482,7 +706,10 @@ final class STDD_Checkout
             return;
         }
 
-        if (!$this->find_slot($ymd)) {
+        // The lock taken here is held until the order is saved, so the place found now cannot go to another order.
+        if (!$this->lock_day($ymd)) {
+            $errors->add(self::FIELD, esc_html($this->busy_message()));
+        } elseif (!$this->find_slot($ymd)) {
             $errors->add(self::FIELD, esc_html($this->unavailable_message($ymd)));
         }
     }
@@ -564,7 +791,9 @@ final class STDD_Checkout
 
     public function save_to_order($order, $data)
     {
-        $slot = $this->find_slot($this->posted_ship_date());
+        $ymd = $this->posted_ship_date();
+        // Already locked by validate(). Taken here for a date posted without the validated field.
+        $slot = '' !== $ymd && $this->lock_day($ymd) ? $this->find_slot($ymd) : null;
 
         if (!$slot) {
             return;
@@ -712,6 +941,12 @@ final class STDD_Checkout
         }
 
         $order->save();
+
+        // The admin can go over the limit or free a place: cached widget dates may have changed.
+        if ($this->plugin->schedule()->max_orders() > 0) {
+            STDD_Schedule::reset_order_counts();
+            $this->plugin->purge_cache();
+        }
     }
 
     /* ---------------------------------------------------------
@@ -772,8 +1007,8 @@ final class STDD_Checkout
     {
         // phpcs:disable WordPress.Security.NonceVerification -- admin list params, read-only.
         $orderby = isset($_GET['orderby']) ? sanitize_key(wp_unslash($_GET['orderby'])) : '';
-        $filter  = isset($_GET[self::FILTER_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::FILTER_PARAM])) : '';
         // phpcs:enable
+        $filter  = $this->filter_param();
 
         $meta_query = isset($args['meta_query']) && is_array($args['meta_query']) ? $args['meta_query'] : [];
 
@@ -782,7 +1017,7 @@ final class STDD_Checkout
             $args['orderby']          = self::COLUMN;
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter)) {
+        if ('' !== $filter) {
             $meta_query[] = ['key' => self::META_SHIP, 'value' => $filter, 'compare' => '='];
         }
 
@@ -791,6 +1026,17 @@ final class STDD_Checkout
         }
 
         return $args;
+    }
+
+    /**
+     * Date from the list filter, '' when missing or not a real calendar date (STDD_Schedule::date() throws on 2026-13-45).
+     */
+    private function filter_param()
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification -- admin list param, read-only.
+        $value = isset($_GET[self::FILTER_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::FILTER_PARAM])) : '';
+
+        return (string) stdd_normalize_ymd($value);
     }
 
     public function list_filter_dropdown($order_type = 'shop_order', $which = 'top')
@@ -809,21 +1055,97 @@ final class STDD_Checkout
         }
     }
 
+    /**
+     * Ship dates for the orders list filter: the nearest real ship day from today on, FILTER_BEFORE dates before it and
+     * FILTER_AFTER after it. Covers the global schedule and the method schedules. Manually excluded dates stay in and
+     * count as entries, see STDD_Schedule::could_ship(), but "nearest" is a real ship day, so it is never an excluded date.
+     * Without a real ship day in the next 120 days the list goes around today and has no "nearest".
+     *
+     * @return array{dates:string[],nearest:string}
+     */
+    public function filter_dates()
+    {
+        $schedules = [$this->plugin->schedule()];
+        foreach ($this->plugin->methods_with_schedule() as $method) {
+            $schedules[] = $this->plugin->schedule($method);
+        }
+
+        $could_ship = function (DateTimeImmutable $day) use ($schedules) {
+            foreach ($schedules as $schedule) {
+                if ($schedule->could_ship($day)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        $ships = function (DateTimeImmutable $day) use ($schedules) {
+            foreach ($schedules as $schedule) {
+                if ($schedule->is_shipping_day($day)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        $today   = $schedules[0]->now()->setTime(0, 0);
+        $anchor  = $today;
+        $later   = [];
+        $before  = [];
+        $nearest = '';
+
+        for ($i = 0; $i <= 120; $i++) {
+            $day = $today->modify('+' . $i . ' days');
+            if ($ships($day)) {
+                $anchor  = $day;
+                $nearest = $day->format('Y-m-d');
+                break;
+            }
+        }
+
+        // $later starts with the anchor day: the nearest date (also one that ships only through the stdd_is_shipping_day filter).
+        for ($i = 0; $i <= 120 && count($later) <= self::FILTER_AFTER; $i++) {
+            $day = $anchor->modify('+' . $i . ' days');
+            if ($could_ship($day) || $day->format('Y-m-d') === $nearest) {
+                $later[] = $day->format('Y-m-d');
+            }
+        }
+        for ($i = 1; $i <= 120 && count($before) < self::FILTER_BEFORE; $i++) {
+            $day = $anchor->modify('-' . $i . ' days');
+            if ($could_ship($day)) {
+                $before[] = $day->format('Y-m-d');
+            }
+        }
+
+        return ['dates' => array_merge(array_reverse($before), $later), 'nearest' => $nearest];
+    }
+
     private function print_filter_dropdown()
     {
         $schedule = $this->plugin->schedule();
-        $current  = isset($_GET[self::FILTER_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::FILTER_PARAM])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-        $from     = $schedule->now()->modify('-14 days');
+        $current  = $this->filter_param();
+        $list     = $this->filter_dates();
+        $dates    = $list['dates'];
+
+        // A date from outside the list (older link, bookmark) stays selectable.
+        if ('' !== $current && !in_array($current, $dates, true)) {
+            $dates[] = $current;
+            sort($dates);
+        }
 
         echo '<select name="' . esc_attr(self::FILTER_PARAM) . '"><option value="">' . esc_html__('Shipping: all', 'ship-today-delivery-dates') . '</option>';
-        foreach ($schedule->shipping_dates($from, 45) as $ymd) {
-            printf(
-                '<option value="%s"%s>%s</option>',
-                esc_attr($ymd),
-                selected($current, $ymd, false),
-                /* translators: orders list filter. %s: short weekday and date, e.g. "Mon 09.11.2026" */
-                esc_html(sprintf(__('Shipping: %s', 'ship-today-delivery-dates'), $this->date_short($schedule->date($ymd)) . '.' . substr($ymd, 0, 4)))
-            );
+        foreach ($dates as $ymd) {
+            /* translators: orders list filter. %s: short weekday and date, e.g. "Mon 09.11.2026" */
+            $label = sprintf(__('Shipping: %s', 'ship-today-delivery-dates'), $this->date_short($schedule->date($ymd)) . '.' . substr($ymd, 0, 4));
+            if ($ymd === $list['nearest']) {
+                /* translators: orders list filter, the nearest ship date. %s: option text, e.g. "Shipping: Mon 09.11.2026" */
+                $label = sprintf(__('%s (nearest)', 'ship-today-delivery-dates'), $label);
+            }
+            if ($schedule->is_excluded_date($ymd)) {
+                /* translators: orders list filter, a date from the "Excluded dates" setting. %s: option text, e.g. "Shipping: Mon 09.11.2026" */
+                $label = sprintf(__('%s (excluded date)', 'ship-today-delivery-dates'), $label);
+            }
+            printf('<option value="%s"%s>%s</option>', esc_attr($ymd), selected($current, $ymd, false), esc_html($label));
         }
         echo '</select>';
     }
@@ -842,8 +1164,8 @@ final class STDD_Checkout
             $vars['orderby']  = 'meta_value';
         }
 
-        $filter = isset($_GET[self::FILTER_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::FILTER_PARAM])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter)) {
+        $filter = $this->filter_param();
+        if ('' !== $filter) {
             $vars['meta_query'][] = ['key' => self::META_SHIP, 'value' => $filter]; // phpcs:ignore WordPress.DB.SlowDBQuery
         }
 

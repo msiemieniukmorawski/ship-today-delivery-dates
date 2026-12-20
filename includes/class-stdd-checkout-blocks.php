@@ -453,9 +453,19 @@ final class STDD_Checkout_Blocks
             return;
         }
 
-        $ymd = sanitize_text_field((string) ($data['ship_date'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ymd)) {
+        // A real calendar date only: STDD_Schedule::date() throws on one like 2026-13-45.
+        $ymd = (string) stdd_normalize_ymd(sanitize_text_field((string) ($data['ship_date'] ?? '')));
+        if ('' === $ymd) {
             throw new RouteException('stdd_ship_date_required', esc_html($this->checkout->choose_message()), 400);
+        }
+
+        // A draft or unpaid order reused by the Store API must not block its own date in the order limit.
+        STDD_Schedule::ignore_order((int) $order->get_id());
+
+        // The order is still a draft here and takes its place only as pending, so the lock stays until then
+        // (STDD_Checkout::release_after_save()): the place found now cannot go to another order in between.
+        if (!$this->checkout->lock_day($ymd)) {
+            throw new RouteException('stdd_lock_timeout', esc_html($this->checkout->busy_message()), 400);
         }
 
         $slot = $this->checkout->find_slot($ymd);
