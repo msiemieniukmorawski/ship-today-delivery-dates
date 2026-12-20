@@ -4,7 +4,7 @@ Tags: woocommerce, shipping, countdown, delivery date, cutoff time
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,12 @@ This plugin connects to the OpenHolidays API (https://www.openholidaysapi.org/),
 9. The Shipping methods section: own cutoff times and upcoming dates for a method.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: optional order limit per ship day (Checkout section, "Maximum orders per ship day"). A full day disappears from the date tiles and the widget.
+* New: the ship date filter in the orders list shows the nearest ship date, the 5 dates before it and the 5 after it.
+* Dates excluded by hand stay in the orders list filter, marked as excluded.
+* Tested with WordPress 7.2 and WooCommerce 11.4.
 
 = 1.0.0 =
 * First release.
