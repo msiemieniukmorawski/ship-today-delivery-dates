@@ -13,6 +13,7 @@
     "port": 8894,
     "testsPort": 8895,
     "config": {
+        "WP_MEMORY_LIMIT": "512M",
         "WP_DEBUG": true,
         "WP_DEBUG_LOG": true,
         "WP_DEBUG_DISPLAY": true,
