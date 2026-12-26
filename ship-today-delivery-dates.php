@@ -28,6 +28,7 @@ require_once __DIR__ . '/includes/class-stdd-schedule.php';
 require_once __DIR__ . '/includes/class-stdd-checkout.php';
 require_once __DIR__ . '/includes/class-stdd-checkout-blocks.php';
 require_once __DIR__ . '/includes/class-stdd-auto-placement.php';
+require_once __DIR__ . '/includes/class-stdd-close-today.php';
 require_once __DIR__ . '/includes/functions.php';
 
 final class STDD_Plugin
@@ -111,6 +112,9 @@ final class STDD_Plugin
     /** @var STDD_Checkout_Blocks|null */
     private $checkout_blocks = null;
 
+    /** @var STDD_Close_Today|null */
+    private $close_today = null;
+
     public static function instance()
     {
         if (null === self::$instance) {
@@ -155,6 +159,10 @@ final class STDD_Plugin
         add_action('update_option_' . self::STYLE_KEY, [$this, 'on_style_updated']);
         add_action('add_option_' . self::METHOD_KEY, [$this, 'on_method_schedules_updated']);
         add_action('update_option_' . self::METHOD_KEY, [$this, 'on_method_schedules_updated']);
+        // Closing and reopening today changes the dates like the method schedules do.
+        foreach (['add_option_', 'update_option_', 'delete_option_'] as $hook) {
+            add_action($hook . STDD_Close_Today::OPTION, [$this, 'on_method_schedules_updated']);
+        }
 
         // Not at file load: get_options() calls __() and translations must not load before init.
         add_action('init', [$this, 'init_checkout'], 0);
@@ -163,6 +171,7 @@ final class STDD_Plugin
     public function init_checkout()
     {
         new STDD_Auto_Placement($this);
+        $this->close_today = new STDD_Close_Today($this);
 
         // Priority 1: test mode must be active before the block checkout computes slots on init 2.
         if (!empty($this->get_options()['test_mode'])) {
@@ -204,7 +213,7 @@ final class STDD_Plugin
         }
         if (!isset($this->schedule[$method])) {
             $this->schedule[$method] = new STDD_Schedule(
-                array_merge($this->get_options(), $this->method_overrides($method)),
+                array_merge($this->get_options(), $this->method_overrides($method), ['closed_date' => (string) get_option(STDD_Close_Today::OPTION, '')]),
                 null,
                 '' === $method ? null : $method
             );
@@ -1846,6 +1855,10 @@ final class STDD_Plugin
      */
     public function field_preview()
     {
+        if ($this->close_today) {
+            $this->close_today->settings_panel();
+        }
+
         if (!$this->render_preview($this->schedule())) {
             return;
         }

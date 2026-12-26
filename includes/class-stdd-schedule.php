@@ -4,7 +4,8 @@
  *
  * Plain DateTimeImmutable logic in the shop timezone, no HTML.
  *
- * - ship day: a selected weekday that is not a holiday, or an extra shipping date; never an excluded date,
+ * - ship day: a selected weekday that is not a holiday, or an extra shipping date; never an excluded date or today
+ *   closed with the button (STDD_Close_Today),
  * - cutoff: the time set for that weekday, moved N days back (0 = same day),
  * - delivery: the Nth delivery day after shipping, skipping no-delivery days and holidays (0 = no date),
  * - full day: with an order limit set, a ship day that already has that many orders gets no slot.
@@ -564,7 +565,13 @@ final class STDD_Schedule
             $this->excluded = self::parse_excluded_dates((string) ($this->options['excluded_dates'] ?? ''));
         }
 
-        return isset($this->excluded[$ymd]);
+        return isset($this->excluded[$ymd]) || $this->is_closed_today($ymd);
+    }
+
+    /** The "No more shipping today" button. The stored date counts only while it is today. */
+    private function is_closed_today(string $ymd): bool
+    {
+        return $ymd === ($this->options['closed_date'] ?? '') && $ymd === $this->now()->format('Y-m-d');
     }
 
     public function is_extra_date(string $ymd): bool

@@ -25,6 +25,7 @@ Show customers how long they have to order so the parcel ships in the next slot:
 * Tokens such as `{countdown}`, `{cutoff_when}`, `{ship_when}`, `{delivery_when}` with weekday forms in the shop language (e.g. Polish "do niedzieli 20:00", "we wtorek"; German "bis Sonntag 20:00", "am Dienstag"). A weekday a week or more ahead comes with its date.
 * Works with full-page cache: the next 42 days of slots are in the HTML and the browser switches slots itself. Optional cache purge (LiteSpeed Cache or your own hook) at each cutoff time.
 * "Style" section: colors, border, font and alignment of the widget with a live preview, output as CSS variables.
+* "No more shipping today" button in the orders list and the settings: closes the current day until midnight (or until you reopen it), with the number of orders already set to ship today.
 * Preview of the next 5 slots in the settings and a test mode (`?stdd_now=2026-12-20T19:59`, link from the settings) for shop managers.
 
 **Ship date at checkout (optional, off by default)**
@@ -37,7 +38,7 @@ Show customers how long they have to order so the parcel ships in the next slot:
 
 **For developers**
 
-Functions `stdd_get_slots()`, `stdd_delivery_for_ship_date()`, `stdd_is_blocked_date()`, `stdd_is_shipping_day()`, filters for the current time, shipping days, cutoff times, slots and texts, the `stdd_is_full_day` and `stdd_uncounted_order_statuses` filters for the order limit, the `stdd_purge_cache` action and `window.StddNotice.init()` in JavaScript. The widget's JS and CSS load only on pages that contain the widget; use the `stdd_load_assets` filter to force them, e.g. for content loaded with AJAX.
+Functions `stdd_get_slots()`, `stdd_delivery_for_ship_date()`, `stdd_is_blocked_date()`, `stdd_is_shipping_day()`, filters for the current time, shipping days, cutoff times, slots and texts, the `stdd_is_full_day` and `stdd_uncounted_order_statuses` filters for the order limit, the `stdd_purge_cache`, `stdd_shipping_closed` and `stdd_shipping_reopened` actions and `window.StddNotice.init()` in JavaScript. The widget's JS and CSS load only on pages that contain the widget; use the `stdd_load_assets` filter to force them, e.g. for content loaded with AJAX.
 
 **Language note**
 

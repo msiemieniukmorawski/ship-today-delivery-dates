@@ -76,6 +76,9 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
 - Delivery date: N delivery days after shipping, skipping days without deliveries and holidays.
 - **Holidays** from the [OpenHolidays API](https://www.openholidaysapi.org/) for your country, optionally with a region (e.g. `DE-BY`),
   with the option to ignore selected ones. Plus a manual list of excluded dates, single days or ranges (a holiday break), and extra shipping days with their own cutoff (e.g. a working Saturday).
+- **No more shipping today** - one button above the orders list and next to the upcoming dates closes the current day (illness, breakdown,
+  too much work), and **Reopen today** undoes it. Today then behaves like an excluded date and the closure ends by itself at midnight
+  (shop timezone). Orders already placed for today stay as they are; their number is shown with a link to them.
 
 **Checkout and orders** (optional module)
 - **Classic checkout** - date tiles. **Block checkout** - the same tiles as a "Ship date" block you can move in the editor (WooCommerce 10.1+).
@@ -493,6 +496,8 @@ loads the assets even if the list doesn't display it.
 | Action | When |
 |---|---|
 | `stdd_purge_cache` | At the cutoff (+5 s, WP-Cron) and after saving the settings, along with `litespeed_purge_all`. Hook your own cache purge here. |
+| `stdd_shipping_closed` | `string $ymd` — after "No more shipping today" closed the day (shop timezone). |
+| `stdd_shipping_reopened` | `string $ymd` — after "Reopen today". Neither fires at midnight, when the closure just expires. |
 
 WP-Cron events: `stdd_cron_sync_holidays` (holidays, every ~4 months, plus single events after activation
 and on retry) and `stdd_cron_purge_cache` (a single event at the next cutoff, scheduled only with LiteSpeed Cache
@@ -556,6 +561,7 @@ npm install                # first time: @wordpress/env (requires Docker and Nod
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # product, classic checkout, PL shipping, cash on delivery, PL holidays
 npm run test:schedule      # engine test table (tests/cli-schedule-test.php)
+npm run test:close         # the "No more shipping today" button (tests/cli-close-today-test.php)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip from committed files, without .distignore entries
 npm run env:destroy        # remove the environment
 ```
@@ -577,6 +583,7 @@ ship-today-delivery-dates/
 │   ├── class-stdd-checkout.php   # Classic checkout, orders, orders list
 │   ├── class-stdd-checkout-blocks.php  # Block checkout: "Ship date" block, page insertion, Store API
 │   ├── class-stdd-auto-placement.php  # Automatic display: hooks, block positions
+│   ├── class-stdd-close-today.php     # "No more shipping today" button
 │   ├── class-stdd-blocks-integration.php  # Block script and data (IntegrationInterface)
 │   └── functions.php               # Public stdd_* API
 ├── assets/

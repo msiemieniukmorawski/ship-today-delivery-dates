@@ -76,6 +76,9 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 - Data dostawy: N dni doręczeń po wysyłce, z pominięciem dni bez doręczeń i świąt.
 - **Święta** z [OpenHolidays API](https://www.openholidaysapi.org/) dla kraju sklepu, opcjonalnie z regionem (np. `DE-BY`),
   z możliwością ignorowania wybranych. Do tego ręczna lista dat wykluczonych (pojedyncze dni lub zakresy, np. urlop) i dodatkowe dni wysyłki z własną godziną graniczną (np. pracująca sobota).
+- **Dziś już nie wysyłamy** - jeden przycisk nad listą zamówień i przy najbliższych terminach zamyka dzisiejszy dzień (choroba, awaria,
+  za dużo pracy), a **Otwórz dzisiaj ponownie** to cofa. Dzisiaj działa wtedy jak data wykluczona, a zamknięcie samo wygasa o północy
+  (strefa czasowa sklepu). Zamówienia już złożone na dziś zostają bez zmian; widać ich liczbę i link do nich.
 
 **Checkout i zamówienia** (moduł do włączenia)
 - **Klasyczny checkout** - kafelki z terminami. **Checkout blokowy** - te same kafelki jako blok „Termin wysyłki”, który można przesuwać w edytorze (WooCommerce 10.1+).
@@ -498,6 +501,8 @@ załaduje assety, nawet jeśli lista go nie wyświetla.
 | Akcja | Kiedy |
 |---|---|
 | `stdd_purge_cache` | O godzinie granicznej (+5 s, WP-Cron) i po zapisie ustawień, razem z `litespeed_purge_all`. Podepnij czyszczenie innego cache. |
+| `stdd_shipping_closed` | `string $ymd` — po zamknięciu dnia przyciskiem „Dziś już nie wysyłamy” (data w strefie sklepu). |
+| `stdd_shipping_reopened` | `string $ymd` — po „Otwórz dzisiaj ponownie”. O północy, gdy zamknięcie samo wygasa, żaden hook się nie wywołuje. |
 
 Zdarzenia WP-Cron: `stdd_cron_sync_holidays` (święta, co ok. 4 miesiące, plus pojedyncze zdarzenia po aktywacji
 i przy ponownej próbie) i `stdd_cron_purge_cache` (pojedyncze zdarzenie na najbliższą godzinę graniczną, planowane
@@ -561,6 +566,7 @@ npm install                # pierwszy raz: @wordpress/env (wymaga Dockera i Node
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # produkt, klasyczny checkout, wysyłka PL, płatność przy odbiorze, święta PL
 npm run test:schedule      # tabela przypadków silnika (tests/cli-schedule-test.php)
+npm run test:close         # przycisk „Dziś już nie wysyłamy” (tests/cli-close-today-test.php)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip bez plików deweloperskich (.distignore)
 npm run env:destroy        # usunięcie środowiska
 ```
@@ -582,6 +588,7 @@ ship-today-delivery-dates/
 │   ├── class-stdd-checkout.php   # Klasyczny checkout, zamówienia, lista zamówień
 │   ├── class-stdd-checkout-blocks.php  # Checkout blokowy: blok "Ship date", wstawienie do strony, Store API
 │   ├── class-stdd-auto-placement.php  # Automatyczne wyświetlanie: hooki, miejsca przy blokach
+│   ├── class-stdd-close-today.php     # Przycisk „Dziś już nie wysyłamy”
 │   ├── class-stdd-blocks-integration.php  # Skrypt i dane bloku dla checkoutu blokowego (IntegrationInterface)
 │   └── functions.php               # Publiczne API stdd_*
 ├── assets/
