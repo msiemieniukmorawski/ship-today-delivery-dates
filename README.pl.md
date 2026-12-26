@@ -244,6 +244,9 @@ Niezależnie od tego widget jest ukryty, gdy w najbliższych 42 dniach nie ma ż
 Tokeny `{delivery_*}` są puste, gdy dostawa = 0. „Dziś” i „jutro” liczy przeglądarka w strefie czasowej sklepu, więc są
 poprawne także na stronie z cache. Nieznane tokeny zostają w tekście bez zmian.
 
+Dzień odległy o 7 lub więcej dni dostaje datę („w poniedziałek, 01.03”), także w `{cutoff_when}`, chyba że tekst ma już
+odpowiedni token `{*_date}` albo `{*_short}`.
+
 Odmiana dni zależy od języka sklepu (tłumaczenia `_x()` w `.po`): po polsku „do niedzieli 20:00”, „we wtorek”,
 po niemiecku „bis Sonntag 20:00”, „am Dienstag”.
 

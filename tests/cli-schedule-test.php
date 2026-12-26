@@ -161,6 +161,34 @@ $ok    = $skipped === ['31-04-2027', '01-05-27', '10:00', '9-1-2027 9:5'];
 $fail += $ok ? 0 : 1;
 printf("%s  skipped entries: %s\n", $ok ? 'OK  ' : 'FAIL', implode(' | ', $skipped));
 
+// A weekday a week or more ahead gets its date. $legacy ships Mon-Fri until 14:00; delivery the next day.
+$dated = $legacy + ['delivery_offset' => 1];
+// [label, excluded dates, now, text, expected]
+$dated_cases = [
+    ['6 days ahead: weekday only', '20-10-2026 - 23-10-2026', '2026-10-20 09:00', 'Wyślemy {ship_when}.', 'Wyślemy w poniedziałek.'],
+    ['7 days ahead: with date', '19-10-2026 - 23-10-2026', '2026-10-19 09:00', 'Wyślemy {ship_when}.', 'Wyślemy w poniedziałek, 26.10.'],
+    ['7 days ahead: cutoff too', '19-10-2026 - 23-10-2026', '2026-10-19 09:00', 'Zamów {cutoff_when}.', 'Zamów do poniedziałku, 26.10 14:00.'],
+    ['delivery 7, ship 6 days ahead', '20-10-2026 - 23-10-2026', '2026-10-20 09:00', '{ship_day} / {delivery_when}', 'w poniedziałek / we wtorek, 27.10'],
+    ['after a long break', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{ship_when} / {cutoff_day}', 'w poniedziałek, 04.01 / poniedziałku, 04.01'],
+    ['date token there: not twice', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{ship_when} ({ship_date}), {delivery_day}', 'w poniedziałek (04.01), we wtorek, 05.01'],
+    ['short token counts as a date', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{delivery_day} {delivery_short}', 'we wtorek {delivery_short}'],
+];
+foreach ($dated_cases as [$label, $excluded, $now, $text, $expected]) {
+    $schedule = new STDD_Schedule($dated + ['excluded_dates' => $excluded], $tz);
+    $at       = new DateTimeImmutable($now, $tz);
+    $got      = $schedule->render_text($text, $schedule->slot_labels($schedule->slots(1, $at)[0]), $at);
+    $ok       = $got === $expected;
+    $fail    += $ok ? 0 : 1;
+    printf("%s  dated: %-32s %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $got, $ok ? '' : "  (expected: {$expected})");
+}
+
+$schedule = new STDD_Schedule($dated + ['excluded_dates' => '19-10-2026 - 31-12-2026'], $tz);
+$at       = new DateTimeImmutable('2026-10-19 09:00', $tz);
+$got      = $schedule->render_text('{ship_when}', $schedule->slot_labels($schedule->slots(1, $at)[0]), $at, '{ship_short}');
+$ok       = 'w poniedziałek' === $got;
+$fail    += $ok ? 0 : 1;
+printf("%s  dated: %-32s %s\n", $ok ? 'OK  ' : 'FAIL', 'date on the other tile line', $got);
+
 $holiday_extra = new STDD_Schedule($extra('11-11-2026'), $tz);
 $nov11         = $holiday_extra->date('2026-11-11');
 $flags         = [$holiday_extra->is_blocked('2026-11-11'), $holiday_extra->could_ship($nov11), $holiday_extra->is_delivery_day($nov11)];
@@ -364,6 +392,12 @@ $list           = $checkout->filter_dates();
 $expected       = ['2026-10-12', '2026-10-14', '2026-10-19', '2026-10-21', '2026-10-26', '2026-10-28', '2026-11-02', '2026-11-04', '2026-11-09', '2026-11-16', '2026-11-18'];
 $filter_cases[] = ['no excluded date: dates', implode(',', $list['dates']), implode(',', $expected)];
 $filter_cases[] = ['no excluded date: nearest', $list['nearest'], '2026-10-28'];
+// A break of 150 days: the first ship day after it is still the nearest one (Mon 2027-03-29 is Easter Monday).
+$excluded_dates = '27-10-2026 - 25-03-2027';
+$cache->setValue($plugin, null);
+$list           = $checkout->filter_dates();
+$filter_cases[] = ['150 day break: nearest', $list['nearest'], '2027-03-31'];
+$filter_cases[] = ['150 day break: on the list', var_export(in_array('2027-04-07', $list['dates'], true), true), 'true'];
 foreach ($filter_cases as [$label, $got, $want]) {
     $ok    = $got === $want;
     $fail += $ok ? 0 : 1;

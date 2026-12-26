@@ -136,6 +136,8 @@ final class STDD_Schedule
             'relative' => __('%1$s until %2$s', 'ship-today-delivery-dates'),
             /* translators: {cutoff_when} for later days. %1$s: weekday (until form), %2$s: time, e.g. "until Sunday 20:00" */
             'until'    => __('until %1$s %2$s', 'ship-today-delivery-dates'),
+            /* translators: weekday with its date, for a day a week or more ahead. %1$s: weekday in the form the sentence needs, e.g. "on Monday", %2$s: date, e.g. "01.03" */
+            'dated'    => _x('%1$s, %2$s', 'weekday with date', 'ship-today-delivery-dates'),
         ];
     }
 
@@ -369,9 +371,11 @@ final class STDD_Schedule
 
     /**
      * Replaces slot tokens in a text. {countdown} stays as a marker for JS.
+     * A weekday a week or more ahead gets its date ("on Monday, 01.03"), unless the date token is there already.
+     * The same rule as renderText() in notice.js. $next_to is a text shown beside this one, its date tokens count too.
      * Optional \$labels['ship_short'] and ['delivery_short'] provide {ship_short} and {delivery_short} (checkout tiles).
      */
-    public function render_text(string $text, array $labels, ?DateTimeImmutable $now = null): string
+    public function render_text(string $text, array $labels, ?DateTimeImmutable $now = null, string $next_to = ''): string
     {
         $now      = $now ?: $this->now();
         $today    = $now->format('Y-m-d');
@@ -386,20 +390,37 @@ final class STDD_Schedule
             return $ymd === $tomorrow ? $words['tomorrow'] : $default;
         };
 
+        // Calendar days, so counted as Y-m-d without the shop timezone: a DST change must not shorten a week.
+        $week_ahead = gmdate('Y-m-d', strtotime($today . ' 00:00:00 UTC') + 7 * DAY_IN_SECONDS);
+        $shown      = $text . $next_to;
+        $weekday    = function ($kind) use ($labels, $words, $week_ahead, $shown) {
+            $day = $labels[$kind . '_day'];
+
+            if ('' === $day || $labels[$kind . '_ymd'] < $week_ahead
+                || false !== strpos($shown, '{' . $kind . '_date}') || false !== strpos($shown, '{' . $kind . '_short}')) {
+                return $day;
+            }
+            return sprintf($words['dated'], $day, $labels[$kind . '_date']);
+        };
+
+        $cutoff_day   = $weekday('cutoff');
+        $ship_day     = $weekday('ship');
+        $delivery_day = $weekday('delivery');
+
         $cutoff_when = $labels['cutoff_ymd'] === $today || $labels['cutoff_ymd'] === $tomorrow
             ? sprintf($words['relative'], $when($labels['cutoff_ymd'], ''), $labels['cutoff_time'])
-            : sprintf($words['until'], $labels['cutoff_day'], $labels['cutoff_time']);
+            : sprintf($words['until'], $cutoff_day, $labels['cutoff_time']);
 
         $replace = [
             '{cutoff_when}'   => $cutoff_when,
-            '{cutoff_day}'    => $labels['cutoff_day'],
+            '{cutoff_day}'    => $cutoff_day,
             '{cutoff_time}'   => $labels['cutoff_time'],
             '{cutoff_date}'   => $labels['cutoff_date'],
-            '{ship_when}'     => $when($labels['ship_ymd'], $labels['ship_day']),
-            '{ship_day}'      => $labels['ship_day'],
+            '{ship_when}'     => $when($labels['ship_ymd'], $ship_day),
+            '{ship_day}'      => $ship_day,
             '{ship_date}'     => $labels['ship_date'],
-            '{delivery_when}' => $labels['delivery_ymd'] ? $when($labels['delivery_ymd'], $labels['delivery_day']) : '',
-            '{delivery_day}'  => $labels['delivery_day'],
+            '{delivery_when}' => $labels['delivery_ymd'] ? $when($labels['delivery_ymd'], $delivery_day) : '',
+            '{delivery_day}'  => $delivery_day,
             '{delivery_date}' => $labels['delivery_date'],
         ];
         // Short forms from the checkout tiles, only when the caller passes them (the widget doesn't)

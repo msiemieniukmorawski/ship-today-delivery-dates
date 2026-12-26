@@ -22,7 +22,7 @@ Show customers how long they have to order so the parcel ships in the next slot:
 * Delivery date: N delivery days after shipping, skipping days without deliveries and public holidays.
 * Public holidays from the OpenHolidays API for the current and next year: nationwide holidays, optionally plus those of one region (e.g. DE-BY), with the option to ignore selected holidays, plus a manual list of excluded dates and date ranges (e.g. a holiday break).
 * Extra shipping days with their own cutoff time, e.g. a working Saturday, also on a public holiday.
-* Tokens such as `{countdown}`, `{cutoff_when}`, `{ship_when}`, `{delivery_when}` with weekday forms in the shop language (e.g. Polish "do niedzieli 20:00", "we wtorek"; German "bis Sonntag 20:00", "am Dienstag").
+* Tokens such as `{countdown}`, `{cutoff_when}`, `{ship_when}`, `{delivery_when}` with weekday forms in the shop language (e.g. Polish "do niedzieli 20:00", "we wtorek"; German "bis Sonntag 20:00", "am Dienstag"). A weekday a week or more ahead comes with its date.
 * Works with full-page cache: the next 42 days of slots are in the HTML and the browser switches slots itself. Optional cache purge (LiteSpeed Cache or your own hook) at each cutoff time.
 * "Style" section: colors, border, font and alignment of the widget with a live preview, output as CSS variables.
 * Preview of the next 5 slots in the settings and a test mode (`?stdd_now=2026-12-20T19:59`, link from the settings) for shop managers.

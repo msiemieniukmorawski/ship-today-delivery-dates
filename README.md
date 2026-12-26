@@ -243,6 +243,9 @@ Regardless of this, the widget is hidden when there's no date in the next 42 day
 `{delivery_*}` tokens are empty when delivery = 0. "Today" and "tomorrow" are worked out by the browser in the store's time zone, so
 they stay correct on cached pages. Unknown tokens stay in the text unchanged.
 
+A weekday that is 7 or more days ahead comes with its date ("on Monday, 01.03"), also in `{cutoff_when}`, unless the text
+already has the matching `{*_date}` or `{*_short}` token.
+
 Weekday forms depend on the store language (`_x()` translations in `.po`): "do niedzieli 20:00", "we wtorek" in Polish,
 "bis Sonntag 20:00", "am Dienstag" in German.
 

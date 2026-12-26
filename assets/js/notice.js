@@ -62,7 +62,26 @@
     return fmt.replace('%1$s', a).replace('%2$s', b);
   }
 
+  // The same rule as STDD_Schedule::render_text(): a weekday a week or more ahead gets its date,
+  // unless the date token is there already.
   function renderText(tpl, slot, today, tomorrow, w) {
+    var weekAhead = addDays(today, 7);
+
+    function weekday(kind) {
+      var day = slot[kind + '_day'];
+
+      if (!day || slot[kind + '_ymd'] < weekAhead || tpl.indexOf('{' + kind + '_date}') !== -1 || tpl.indexOf('{' + kind + '_short}') !== -1) {
+        return day;
+      }
+      // A page cached before the update has no "dated" format.
+      return format(w.dated || '%1$s, %2$s', day, slot[kind + '_date']);
+    }
+
+    var cutoffDay = weekday('cutoff');
+    var shipDay = weekday('ship');
+    var deliveryDay = weekday('delivery');
+
+
     function when(dateYmd, fallback) {
       if (dateYmd === today) return w.today;
       return dateYmd === tomorrow ? w.tomorrow : fallback;
@@ -70,19 +89,19 @@
 
     var cutoffWhen = (slot.cutoff_ymd === today || slot.cutoff_ymd === tomorrow)
       ? format(w.relative, when(slot.cutoff_ymd, ''), slot.cutoff_time)
-      : format(w.until, slot.cutoff_day, slot.cutoff_time);
+      : format(w.until, cutoffDay, slot.cutoff_time);
 
     var map = {
       '{countdown}': '<span class="stdd-countdown"></span>',
       '{cutoff_when}': cutoffWhen,
-      '{cutoff_day}': slot.cutoff_day,
+      '{cutoff_day}': cutoffDay,
       '{cutoff_time}': slot.cutoff_time,
       '{cutoff_date}': slot.cutoff_date,
-      '{ship_when}': when(slot.ship_ymd, slot.ship_day),
-      '{ship_day}': slot.ship_day,
+      '{ship_when}': when(slot.ship_ymd, shipDay),
+      '{ship_day}': shipDay,
       '{ship_date}': slot.ship_date,
-      '{delivery_when}': slot.delivery_ymd ? when(slot.delivery_ymd, slot.delivery_day) : '',
-      '{delivery_day}': slot.delivery_day,
+      '{delivery_when}': slot.delivery_ymd ? when(slot.delivery_ymd, deliveryDay) : '',
+      '{delivery_day}': deliveryDay,
       '{delivery_date}': slot.delivery_date
     };
 
