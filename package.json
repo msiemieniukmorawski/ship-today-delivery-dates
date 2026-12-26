@@ -8,7 +8,8 @@
         "env:destroy": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env destroy",
         "env:cli": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp",
         "env:seed": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli bash wp-content/plugins/ship-today-delivery-dates/scripts/env/seed.sh",
-        "test:schedule": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-schedule-test.php"
+        "test:schedule": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-schedule-test.php",
+        "test:close": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-close-today-test.php"
     },
     "devDependencies": {
         "@wordpress/env": "12.4.1"
