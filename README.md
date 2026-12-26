@@ -132,7 +132,7 @@ and supports both the HPOS orders list and the legacy posts table.
 | Cutoff times per shipping method | no (all methods use the main table) | Shipping methods → Own shipping days and cutoff times for this method | For each method instance in your WooCommerce zones. Both checkouts follow the selected method, the widget uses the `method` attribute. |
 | Holidays | once downloaded | WP-Cron right after activation, every ~4 months, after changing the country/language/region, or "Fetch holidays now" | Country and language: PL, no region (nationwide holidays only). |
 | Automatic holiday download (OpenHolidays requests without a click) | yes | Public holidays API → Automatic download | Off: cron events are removed and holidays download only with "Fetch holidays now". |
-| Excluded dates | none | Excluded dates | Single dates `dd-mm-yyyy` or ranges `24-12-2026 - 02-01-2027` (also en dash or `..`), at most 366 days. |
+| Excluded dates | none | Excluded dates | Single dates `dd-mm-yyyy` or ranges `24-12-2026 - 02-01-2027` (also en dash or `..`), at most 366 days. Entries with a date that does not exist are skipped; saving lists them in a warning. With no date in the next 42 days (a long break) the first ones after it are offered, up to 366 days ahead. |
 | Extra shipping days | none | Extra shipping days | `dd-mm-yyyy HH:MM`, the cutoff on that day (12:00 without a time). Ships even on a non-shipping weekday or a holiday; an excluded date wins. Delivery days do not change. |
 | Text after the cutoff / on non-shipping days | yes | checkboxes next to the texts | Applies to "ship today" mode. |
 | Seconds in the countdown | yes | Countdown format | |

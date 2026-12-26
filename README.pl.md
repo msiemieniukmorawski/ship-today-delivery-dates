@@ -132,7 +132,7 @@ WooCommerce i obsługuje listę zamówień HPOS oraz starą tabelę postów.
 | Godziny graniczne dla metod wysyłki | nie (wszystkie metody wg tabeli globalnej) | Metody wysyłki → „Własne dni wysyłki i godziny graniczne” | Dla każdej instancji metody ze stref WooCommerce. Checkout (oba) wg wybranej metody, widget przez atrybut `method`. |
 | Święta | po pobraniu | WP-Cron zaraz po aktywacji, co ok. 4 miesiące, po zmianie kraju/języka/regionu albo „Fetch holidays now” | Kraj i język: PL, bez regionu (tylko święta ogólnokrajowe). |
 | Automatyczne pobieranie świąt (zapytania do OpenHolidays bez kliknięcia) | tak | Public holidays API → Automatyczne pobieranie | Wyłączone: zdarzenia cron zdjęte, święta tylko przyciskiem „Fetch holidays now”. |
-| Daty wykluczone | brak | Excluded dates | Pojedyncze daty `dd-mm-rrrr` lub zakresy `24-12-2026 - 02-01-2027` (także półpauza albo `..`), najwyżej 366 dni. |
+| Daty wykluczone | brak | Excluded dates | Pojedyncze daty `dd-mm-rrrr` lub zakresy `24-12-2026 - 02-01-2027` (także półpauza albo `..`), najwyżej 366 dni. Wpisy z nieistniejącą datą są pomijane, a zapis wypisuje je w ostrzeżeniu. Gdy w ciągu 42 dni nie ma terminu (długa przerwa), pojawiają się pierwsze po przerwie, najdalej 366 dni od dziś. |
 | Dodatkowe dni wysyłki | brak | Extra shipping days | `dd-mm-rrrr GG:MM`, godzina graniczna tego dnia (bez godziny 12:00). Wysyłka także w dzień tygodnia bez wysyłek i w święto; data wykluczona wygrywa. Dni doręczeń się nie zmieniają. |
 | Tekst po godzinie granicznej / w dzień bez wysyłki | tak | checkboxy przy tekstach | Dotyczy trybu „wysyłka dziś”. |
 | Sekundy w odliczaniu | tak | Countdown format | |

@@ -125,6 +125,15 @@ $date_cases = [
     ['extra: no time = 12:00', $extra('17-10-2026'), '2026-10-16 15:00', '2026-10-17 12:00', '2026-10-17'],
     ['extra: invalid entries skipped', $extra("31-02-2027 10:00\n17-10-2026 25:00, soon\n18-10-2026 10:00"), '2026-10-16 15:00', '2026-10-18 10:00', '2026-10-18'],
 ];
+$date_cases[] = ['range: em dash', $range("19-10-2026 \u{2014} 21-10-2026"), '2026-10-19 09:00', '2026-10-22 14:00', '2026-10-22'];
+$date_cases[] = ['missing date: single is skipped', $range('31-09-2026'), '2026-10-01 09:00', '2026-10-01 14:00', '2026-10-01'];
+$date_cases[] = ['missing date: 31-02 does not move', $range('31-02-2027, 99-99-2027'), '2027-03-03 09:00', '2027-03-03 14:00', '2027-03-03'];
+$date_cases[] = ['missing date: whole range skipped', $range('19-10-2026 - 31-11-2026'), '2026-10-19 09:00', '2026-10-19 14:00', '2026-10-19'];
+$date_cases[] = ['break: first slot after 77 days', $range('19-10-2026 - 31-12-2026'), '2026-10-19 09:00', '2027-01-04 14:00', '2027-01-04'];
+$date_cases[] = ['break: day 366 is still found', $range('19-10-2026 - 18-10-2027, 19-10-2027'), '2026-10-19 09:00', '2027-10-20 14:00', '2027-10-20'];
+$date_cases[] = ['break: day 367 is too far', $range('19-10-2026 - 18-10-2027, 19-10-2027 - 20-10-2027'), '2026-10-19 09:00', '-', '-'];
+$date_cases[] = ['break: extra day beyond the window', ['delivery_days' => [], 'extra_ship_dates' => '05-04-2027', 'country_code' => 'PL'], '2026-10-19 09:00', '2027-04-05 12:00', '2027-04-05'];
+$date_cases[] = ['no ship weekday at all', ['delivery_days' => [], 'country_code' => 'PL'], '2026-10-19 09:00', '-', '-'];
 foreach ($date_cases as [$label, $options, $now, $cutoff, $ship]) {
     $slot  = (new STDD_Schedule($options, $tz))->slots(1, new DateTimeImmutable($now, $tz))[0] ?? null;
     $got   = $slot ? [$slot['cutoff']->format('Y-m-d H:i'), $slot['ship']->format('Y-m-d')] : ['-', '-'];
@@ -132,6 +141,26 @@ foreach ($date_cases as [$label, $options, $now, $cutoff, $ship]) {
     $fail += $ok ? 0 : 1;
     printf("%s  %-42s now %s, cutoff %s, ship %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $now, $got[0], $got[1], $ok ? '' : "  (expected: {$cutoff}, {$ship})");
 }
+// After a long break: the page data (42 days) and the validation (60 days) offer the same dates.
+foreach (['first slot on day 45' => '19-10-2026 - 02-12-2026', 'first slot on day 77' => '19-10-2026 - 31-12-2026'] as $label => $break) {
+    $at    = new DateTimeImmutable('2026-10-19 09:00', $tz);
+    $ships = function ($horizon) use ($range, $break, $tz, $at) {
+        return array_map(function ($slot) {
+            return $slot['ship']->format('Y-m-d');
+        }, (new STDD_Schedule($range($break), $tz))->slots(40, $at, $horizon));
+    };
+    $page = $ships(STDD_Plugin::FRONTEND_DAYS);
+    $ok   = $page && $page === $ships(STDD_Schedule::HORIZON_DAYS) && (new DateTimeImmutable(end($page), $tz))->diff(new DateTimeImmutable($page[0], $tz))->days <= STDD_Plugin::FRONTEND_DAYS;
+    $fail += $ok ? 0 : 1;
+    printf("%s  break: %-34s %d dates, %s to %s\n", $ok ? 'OK  ' : 'FAIL', $label, count($page), $page[0] ?? '-', $page ? end($page) : '-');
+}
+$skipped = [];
+STDD_Schedule::parse_excluded_dates('31-04-2027, 01-05-2027, 01-05-27', $skipped);
+STDD_Schedule::parse_extra_dates("27-12-2026, 10:00\n9-1-2027 9:5", $skipped);
+$ok    = $skipped === ['31-04-2027', '01-05-27', '10:00', '9-1-2027 9:5'];
+$fail += $ok ? 0 : 1;
+printf("%s  skipped entries: %s\n", $ok ? 'OK  ' : 'FAIL', implode(' | ', $skipped));
+
 $holiday_extra = new STDD_Schedule($extra('11-11-2026'), $tz);
 $nov11         = $holiday_extra->date('2026-11-11');
 $flags         = [$holiday_extra->is_blocked('2026-11-11'), $holiday_extra->could_ship($nov11), $holiday_extra->is_delivery_day($nov11)];

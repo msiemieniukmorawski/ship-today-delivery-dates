@@ -22,6 +22,9 @@ final class STDD_Schedule
     /** How many days ahead to look for slots. */
     const HORIZON_DAYS = 60;
 
+    /** With no slot in the usual window (a long break), how far ahead to look for the first one. */
+    const MAX_SEARCH_DAYS = 366;
+
     /** Cutoff of an extra shipping date entered without a time. */
     const EXTRA_DEFAULT_TIME = '12:00';
 
@@ -279,6 +282,10 @@ final class STDD_Schedule
     /**
      * Next slots whose cutoff has not passed.
      *
+     * With none within STDD_Plugin::FRONTEND_DAYS (a long break) the search goes on up to MAX_SEARCH_DAYS, and the
+     * result covers FRONTEND_DAYS from the first slot found. That does not depend on $horizon_days, so the tiles and the
+     * widget (42 days) offer the same dates as the server validation (60 days).
+     *
      * @return array<int,array{cutoff:DateTimeImmutable,ship:DateTimeImmutable,delivery:?DateTimeImmutable}>
      */
     public function slots(int $count = 1, ?DateTimeImmutable $now = null, int $horizon_days = self::HORIZON_DAYS): array
@@ -287,7 +294,11 @@ final class STDD_Schedule
         $today = $now->setTime(0, 0);
         $slots = [];
 
-        for ($i = 0; $i <= $horizon_days && count($slots) < $count; $i++) {
+        $window = STDD_Plugin::FRONTEND_DAYS;
+        $search = $horizon_days >= $window ? self::MAX_SEARCH_DAYS : $horizon_days;
+        $end    = $horizon_days;
+
+        for ($i = 0; $i <= ($slots ? $end : $search) && count($slots) < $count; $i++) {
             $day = $today->modify('+' . $i . ' days');
 
             if (!$this->is_shipping_day($day)) {
@@ -298,6 +309,10 @@ final class STDD_Schedule
 
             if ($cutoff <= $now || $this->is_full($day->format('Y-m-d'))) {
                 continue;
+            }
+
+            if (!$slots && $i > $window) {
+                $end = max($horizon_days, min(self::MAX_SEARCH_DAYS, $i + $window));
             }
 
             $slots[] = [
@@ -541,29 +556,34 @@ final class STDD_Schedule
     }
 
     /**
-     * "dd-mm-yyyy" or a range "dd-mm-yyyy - dd-mm-yyyy" (hyphen, en dash or two dots, both ends included, any order),
-     * one per line or comma-separated.
+     * "dd-mm-yyyy" or a range "dd-mm-yyyy - dd-mm-yyyy" (hyphen, en or em dash or two dots, both ends included,
+     * any order), one per line or comma-separated. An entry with a date that does not exist is skipped as a whole.
      *
+     * @param string[] $skipped Receives the skipped entries.
      * @return array<string,bool> Keys are Y-m-d.
      */
-    private static function parse_excluded_dates(string $raw): array
+    public static function parse_excluded_dates(string $raw, array &$skipped = []): array
     {
         // UTC: only calendar days are counted, a DST change must not shorten a range.
         $utc   = new DateTimeZone('UTC');
         $dates = [];
 
         foreach (self::split_list($raw) as $item) {
-            $ends = preg_match('/^(\d{1,2}-\d{1,2}-\d{4})\s*(?:-|–|\.\.)\s*(\d{1,2}-\d{1,2}-\d{4})$/u', $item, $m) ? [$m[1], $m[2]] : [$item, $item];
-            $from = DateTime::createFromFormat('!d-m-Y', $ends[0], $utc);
-            $to   = DateTime::createFromFormat('!d-m-Y', $ends[1], $utc);
+            $ends  = preg_match('/^(\d{1,2}-\d{1,2}-\d{4})\s*(?:-|–|—|\.\.)\s*(\d{1,2}-\d{1,2}-\d{4})$/u', $item, $m) ? [$m[1], $m[2]] : [$item, $item];
+            $first = self::parse_day($ends[0]);
+            $last  = self::parse_day($ends[1]);
 
-            if (!$from || !$to) {
+            if (null === $first || null === $last) {
+                $skipped[] = $item;
                 continue;
             }
+            $from = new DateTime($first, $utc);
+            $to   = new DateTime($last, $utc);
             if ($from > $to) {
                 [$from, $to] = [$to, $from];
             }
             if ($from->diff($to)->days >= self::MAX_RANGE_DAYS) {
+                $skipped[] = $item;
                 continue;
             }
             for (; $from <= $to; $from->modify('+1 day')) {
@@ -578,27 +598,41 @@ final class STDD_Schedule
      * "dd-mm-yyyy HH:MM", one per line or comma-separated; without a time the cutoff is EXTRA_DEFAULT_TIME.
      * Invalid entries are skipped.
      *
+     * @param string[] $skipped Receives the skipped entries.
      * @return array<string,string> Y-m-d => cutoff H:i.
      */
-    public static function parse_extra_dates(string $raw): array
+    public static function parse_extra_dates(string $raw, array &$skipped = []): array
     {
         $dates = [];
 
         foreach (self::split_list($raw) as $item) {
-            if (!preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/', $item, $m) || !checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            $ymd  = preg_match('/^(\S+)(?:\s+(\d{1,2}):(\d{2}))?$/', $item, $m) ? self::parse_day($m[1]) : null;
+            $time = self::EXTRA_DEFAULT_TIME;
+
+            if (null !== $ymd && isset($m[2])) {
+                $time = sprintf('%02d:%02d', $m[2], $m[3]);
+                if ((int) $m[2] > 23 || (int) $m[3] > 59) {
+                    $ymd = null;
+                }
+            }
+            if (null === $ymd) {
+                $skipped[] = $item;
                 continue;
             }
-            $time = self::EXTRA_DEFAULT_TIME;
-            if (isset($m[4])) {
-                if ((int) $m[4] > 23 || (int) $m[5] > 59) {
-                    continue;
-                }
-                $time = sprintf('%02d:%02d', $m[4], $m[5]);
-            }
-            $dates[sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1])] = $time;
+            $dates[$ymd] = $time;
         }
 
         return $dates;
+    }
+
+    /** "dd-mm-yyyy" to Y-m-d, null for anything else, also a date that does not exist. */
+    private static function parse_day(string $day): ?string
+    {
+        if (!preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})$/', $day, $m) || !checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return null;
+        }
+
+        return sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
     }
 
     /** @return string[] Trimmed entries of a textarea list. */

@@ -616,8 +616,37 @@ final class STDD_Plugin
 
         $input         = (array) wp_unslash($_POST[self::OPTION_KEY] ?? []);
         $input['_tab'] = 'checkout' === $section ? 'checkout' : 'settings';
+        if ('settings' === $input['_tab']) {
+            $this->warn_skipped_dates($input);
+        }
         update_option(self::OPTION_KEY, $this->sanitize_options($input));
         // phpcs:enable
+    }
+
+    /**
+     * Lists the entries of both date fields that have no effect. Only on a form save: sanitize_options() can run twice.
+     */
+    private function warn_skipped_dates(array $input)
+    {
+        $excluded = [];
+        $extra    = [];
+        STDD_Schedule::parse_excluded_dates(sanitize_textarea_field($input['excluded_dates'] ?? ''), $excluded);
+        STDD_Schedule::parse_extra_dates(sanitize_textarea_field($input['extra_ship_dates'] ?? ''), $extra);
+
+        $warnings = [
+            /* translators: %s: comma-separated list of the entries as typed */
+            'excluded' => [$excluded, __('Excluded dates: these entries were skipped, so they exclude nothing: %s', 'ship-today-delivery-dates')],
+            /* translators: %s: comma-separated list of the entries as typed */
+            'extra'    => [$extra, __('Extra shipping days: these entries were skipped and not saved: %s', 'ship-today-delivery-dates')],
+        ];
+        // WooCommerce saves on wp_loaded, before the admin includes that define add_settings_error().
+        require_once ABSPATH . 'wp-admin/includes/template.php';
+        foreach ($warnings as $code => [$skipped, $text]) {
+            if ($skipped) {
+                // settings_errors() prints the message as HTML.
+                add_settings_error(self::OPTION_KEY, 'stdd_skipped_' . $code, sprintf(esc_html($text), esc_html(implode(', ', $skipped))), 'warning');
+            }
+        }
     }
 
     /** Error on the WooCommerce settings page. The class is missing outside the admin, e.g. in cron. WooCommerce escapes the text. */
@@ -926,6 +955,8 @@ final class STDD_Plugin
     public function render_settings_tab()
     {
         echo '<div class="stdd-settings">';
+        // WooCommerce does not print these by itself.
+        settings_errors(self::OPTION_KEY);
         $this->render_section($this->current_section());
         echo '</div>';
     }
@@ -1842,7 +1873,7 @@ final class STDD_Plugin
 
         if (!$slots) {
             /* translators: %d: number of days searched */
-            echo '<p class="description">' . esc_html(sprintf(_n('No dates in the next %d day. Check the shipping days.', 'No dates in the next %d days. Check the shipping days.', STDD_Schedule::HORIZON_DAYS, 'ship-today-delivery-dates'), STDD_Schedule::HORIZON_DAYS)) . '</p>';
+            echo '<p class="description">' . esc_html(sprintf(_n('No dates in the next %d day. Check the shipping days.', 'No dates in the next %d days. Check the shipping days.', STDD_Schedule::MAX_SEARCH_DAYS, 'ship-today-delivery-dates'), STDD_Schedule::MAX_SEARCH_DAYS)) . '</p>';
             return false;
         }
 
