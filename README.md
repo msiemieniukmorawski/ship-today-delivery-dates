@@ -75,7 +75,7 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
 - Shipping days and a cutoff time per day, including cutoffs that fall earlier (ship on Monday, orders until Sunday 20:00).
 - Delivery date: N delivery days after shipping, skipping days without deliveries and holidays.
 - **Holidays** from the [OpenHolidays API](https://www.openholidaysapi.org/) for your country, optionally with a region (e.g. `DE-BY`),
-  with the option to ignore selected ones. Plus a manual list of excluded dates.
+  with the option to ignore selected ones. Plus a manual list of excluded dates, single days or ranges (a holiday break), and extra shipping days with their own cutoff (e.g. a working Saturday).
 
 **Checkout and orders** (optional module)
 - **Classic checkout** - date tiles. **Block checkout** - the same tiles as a "Ship date" block you can move in the editor (WooCommerce 10.1+).
@@ -132,7 +132,8 @@ and supports both the HPOS orders list and the legacy posts table.
 | Cutoff times per shipping method | no (all methods use the main table) | Shipping methods → Own shipping days and cutoff times for this method | For each method instance in your WooCommerce zones. Both checkouts follow the selected method, the widget uses the `method` attribute. |
 | Holidays | once downloaded | WP-Cron right after activation, every ~4 months, after changing the country/language/region, or "Fetch holidays now" | Country and language: PL, no region (nationwide holidays only). |
 | Automatic holiday download (OpenHolidays requests without a click) | yes | Public holidays API → Automatic download | Off: cron events are removed and holidays download only with "Fetch holidays now". |
-| Excluded dates | none | Excluded dates | |
+| Excluded dates | none | Excluded dates | Single dates `dd-mm-yyyy` or ranges `24-12-2026 - 02-01-2027` (also en dash or `..`), at most 366 days. |
+| Extra shipping days | none | Extra shipping days | `dd-mm-yyyy HH:MM`, the cutoff on that day (12:00 without a time). Ships even on a non-shipping weekday or a holiday; an excluded date wins. Delivery days do not change. |
 | Text after the cutoff / on non-shipping days | yes | checkboxes next to the texts | Applies to "ship today" mode. |
 | Seconds in the countdown | yes | Countdown format | |
 | Custom widget look | no (styles from `notice.css`) | **Style** section | Empty field = default look. |
@@ -406,7 +407,7 @@ zones (including "Rest of the world" and methods from plugins, such as parcel lo
 - The "Own shipping days and cutoff times for this method" checkbox opens the same table as the main one (shipping days, cutoff time,
   offset) and an optional number of delivery days (empty = as in "Delivery"). Below it there's a preview of the method's next 5 dates.
 - A method without its own times, with the checkbox off, or deleted in WooCommerce uses the main schedule.
-- Shared by all methods: holidays, excluded dates, days without deliveries.
+- Shared by all methods: holidays, excluded dates, extra shipping days, days without deliveries.
 - Stored in the `stdd_method_schedules` option (`["flat_rate:3" => [enabled, delivery_days, cutoff_times,
   cutoff_offsets, delivery_offset]]`). Without it the plugin works exactly as before.
 
@@ -440,7 +441,7 @@ Source: [OpenHolidays API](https://www.openholidaysapi.org/), current and next y
   `DE-BY` doesn't get holidays of Augsburg alone). Codes: `https://openholidaysapi.org/Subdivisions?countryIsoCode=DE`. A region from another
   country is cleared with a message. The API returns no regional holidays for Poland, so nothing changes there.
 - **Multi-day holidays** (`startDate`..`endDate`, e.g. New Year 1-2.01 in SI, RO, RS) are stored as consecutive days.
-- Single holidays can be ignored (shipping possible), and there's a manual list of excluded dates.
+- Single holidays can be ignored (shipping possible), and there's a manual list of excluded dates and date ranges. Extra shipping days turn a weekend or a holiday into a ship day.
 
 The API receives only the country code, language code and date range - no customer data (details in "External services" in `readme.txt`).
 
@@ -455,8 +456,8 @@ The API receives only the country code, language code and date range - no custom
 |---|---|
 | `stdd_get_slots( $count = 1, $now = null, $method = null )` | the next dates whose cutoff hasn't passed: an array of `['cutoff' => DateTimeImmutable, 'ship' => DateTimeImmutable, 'delivery' => ?DateTimeImmutable]`. `$now` accepts `DateTime` or `DateTimeImmutable`. `$method` = shipping method instance ID (`flat_rate:3`), `null` = main schedule. |
 | `stdd_delivery_for_ship_date( $ship_ymd, $method = null )` | the delivery date for a ship date (`Y-m-d` or `Ymd`), or `null` when delivery = 0 or the date is invalid |
-| `stdd_is_blocked_date( $ymd )` | whether the date is a non-ignored holiday or an excluded date (regardless of the weekday); `false` for an invalid date |
-| `stdd_is_shipping_day( $ymd, $method = null )` | whether it's a shipping day (weekday from the settings, not a holiday, not excluded); `false` for an invalid date |
+| `stdd_is_blocked_date( $ymd )` | whether the date is a non-ignored holiday (and not an extra shipping day) or an excluded date (regardless of the weekday); `false` for an invalid date |
+| `stdd_is_shipping_day( $ymd, $method = null )` | whether it's a shipping day (weekday from the settings and not a holiday, or an extra shipping day; never an excluded date); `false` for an invalid date |
 
 **Filters**
 

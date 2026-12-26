@@ -75,7 +75,7 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 - Dni wysyłki i godzina graniczna dla każdego dnia, także wypadająca wcześniej (wysyłka w poniedziałek, zamówienia do niedzieli 20:00).
 - Data dostawy: N dni doręczeń po wysyłce, z pominięciem dni bez doręczeń i świąt.
 - **Święta** z [OpenHolidays API](https://www.openholidaysapi.org/) dla kraju sklepu, opcjonalnie z regionem (np. `DE-BY`),
-  z możliwością ignorowania wybranych. Do tego ręczna lista dat wykluczonych.
+  z możliwością ignorowania wybranych. Do tego ręczna lista dat wykluczonych (pojedyncze dni lub zakresy, np. urlop) i dodatkowe dni wysyłki z własną godziną graniczną (np. pracująca sobota).
 
 **Checkout i zamówienia** (moduł do włączenia)
 - **Klasyczny checkout** - kafelki z terminami. **Checkout blokowy** - te same kafelki jako blok „Termin wysyłki”, który można przesuwać w edytorze (WooCommerce 10.1+).
@@ -132,7 +132,8 @@ WooCommerce i obsługuje listę zamówień HPOS oraz starą tabelę postów.
 | Godziny graniczne dla metod wysyłki | nie (wszystkie metody wg tabeli globalnej) | Metody wysyłki → „Własne dni wysyłki i godziny graniczne” | Dla każdej instancji metody ze stref WooCommerce. Checkout (oba) wg wybranej metody, widget przez atrybut `method`. |
 | Święta | po pobraniu | WP-Cron zaraz po aktywacji, co ok. 4 miesiące, po zmianie kraju/języka/regionu albo „Fetch holidays now” | Kraj i język: PL, bez regionu (tylko święta ogólnokrajowe). |
 | Automatyczne pobieranie świąt (zapytania do OpenHolidays bez kliknięcia) | tak | Public holidays API → Automatyczne pobieranie | Wyłączone: zdarzenia cron zdjęte, święta tylko przyciskiem „Fetch holidays now”. |
-| Daty wykluczone | brak | Excluded dates | |
+| Daty wykluczone | brak | Excluded dates | Pojedyncze daty `dd-mm-rrrr` lub zakresy `24-12-2026 - 02-01-2027` (także półpauza albo `..`), najwyżej 366 dni. |
+| Dodatkowe dni wysyłki | brak | Extra shipping days | `dd-mm-rrrr GG:MM`, godzina graniczna tego dnia (bez godziny 12:00). Wysyłka także w dzień tygodnia bez wysyłek i w święto; data wykluczona wygrywa. Dni doręczeń się nie zmieniają. |
 | Tekst po godzinie granicznej / w dzień bez wysyłki | tak | checkboxy przy tekstach | Dotyczy trybu „wysyłka dziś”. |
 | Sekundy w odliczaniu | tak | Countdown format | |
 | Własny wygląd widgetu | nie (style z `notice.css`) | sekcja **Styl** | Puste pole = domyślny wygląd. |
@@ -410,7 +411,7 @@ WooCommerce (także „Pozostałe regiony” i metody z wtyczek, np. paczkomaty)
 - „Własne dni wysyłki i godziny graniczne dla tej metody” → ta sama tabela co globalna (dni wysyłki, godzina graniczna,
   przesunięcie) i opcjonalnie liczba dni dostawy (puste = jak w „Dostawa”). Pod spodem podgląd 5 najbliższych terminów metody.
 - Metoda bez własnych godzin, z odznaczonym checkboxem albo usunięta w WooCommerce → harmonogram globalny.
-- Wspólne dla wszystkich metod: święta, daty wykluczone, dni bez doręczeń.
+- Wspólne dla wszystkich metod: święta, daty wykluczone, dodatkowe dni wysyłki, dni bez doręczeń.
 - Zapis w opcji `stdd_method_schedules` (`["flat_rate:3" => [enabled, delivery_days, cutoff_times,
   cutoff_offsets, delivery_offset]]`). Bez tej opcji wtyczka działa dokładnie jak wcześniej.
 
@@ -445,7 +446,7 @@ Działanie:
   `DE-BY` nie dostaje świąt samego Augsburga). Kody: `https://openholidaysapi.org/Subdivisions?countryIsoCode=DE`. Region z innego
   kraju jest czyszczony z komunikatem. Dla PL API nie zwraca świąt regionalnych, więc nic się nie zmienia.
 - **Święta wielodniowe** (`startDate`..`endDate`, np. Nowy Rok 1-2.01 w SI, RO, RS) są zapisywane jako kolejne dni.
-- Pojedyncze święta można ignorować (wysyłka możliwa), do tego ręczna lista dat wykluczonych.
+- Pojedyncze święta można ignorować (wysyłka możliwa), do tego ręczna lista dat i zakresów wykluczonych. Dodatkowe dni wysyłki robią dzień wysyłki z weekendu lub święta.
 
 Do API idzie tylko kod kraju, kod języka i zakres dat - bez danych klientów (szczegóły w sekcji „External services” w `readme.txt`).
 
@@ -460,8 +461,8 @@ Do API idzie tylko kod kraju, kod języka i zakres dat - bez danych klientów (s
 |---|---|
 | `stdd_get_slots( $count = 1, $now = null, $method = null )` | najbliższe terminy, których godzina graniczna jeszcze nie minęła: tablica `['cutoff' => DateTimeImmutable, 'ship' => DateTimeImmutable, 'delivery' => ?DateTimeImmutable]`. `$now` przyjmuje `DateTime` lub `DateTimeImmutable`. `$method` = ID instancji metody wysyłki (`flat_rate:3`), `null` = globalny. |
 | `stdd_delivery_for_ship_date( $ship_ymd, $method = null )` | data dostawy dla daty wysyłki (`Y-m-d` lub `Ymd`) albo `null`, gdy dostawa = 0 lub data jest błędna |
-| `stdd_is_blocked_date( $ymd )` | czy data to nieignorowane święto albo data wykluczona (bez względu na dzień tygodnia); `false` dla błędnej daty |
-| `stdd_is_shipping_day( $ymd, $method = null )` | czy to dzień wysyłki (dzień tygodnia z ustawień, nie święto, nie data wykluczona); `false` dla błędnej daty |
+| `stdd_is_blocked_date( $ymd )` | czy data to nieignorowane święto (niebędące dodatkowym dniem wysyłki) albo data wykluczona (bez względu na dzień tygodnia); `false` dla błędnej daty |
+| `stdd_is_shipping_day( $ymd, $method = null )` | czy to dzień wysyłki (dzień tygodnia z ustawień i nie święto albo dodatkowy dzień wysyłki; nigdy data wykluczona); `false` dla błędnej daty |
 
 **Filtry**
 
