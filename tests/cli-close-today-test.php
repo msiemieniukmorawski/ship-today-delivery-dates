@@ -194,9 +194,9 @@ try {
             throw new RuntimeException('die ' . (is_array($args) ? ($args['response'] ?? '') : ''));
         };
     }, 999);
-    $send = function ($method, $nonce = true) use ($button) {
+    $send = function ($method, $nonce = true, $do = 'close', $date = '2026-10-19') use ($button) {
         $_SERVER['REQUEST_METHOD'] = $method;
-        $_POST    = ['stdd_do' => 'close'];
+        $_POST    = ['stdd_do' => $do] + (null === $date ? [] : ['stdd_date' => $date]);
         $_REQUEST = $nonce ? ['stdd_close_nonce' => wp_create_nonce('stdd_close_today'), '_wp_http_referer' => '/wp-admin/admin.php?page=wc-orders'] : [];
         try {
             $button->handle();
@@ -214,6 +214,64 @@ try {
     wp_set_current_user($user);
     $location = $send('POST');
     $check('POST closes and returns to the page', [false !== strpos($location, 'page=wc-orders'), get_option(STDD_Close_Today::OPTION)], [true, '2026-10-19']);
+
+    // A page from another day, or without a readable date, changes nothing and says so once.
+    $screen = function () use ($button) {
+        set_current_screen('woocommerce_page_wc-orders');
+        ob_start();
+        $button->orders_list_notice();
+
+        return (string) ob_get_clean();
+    };
+    $stale = 'notice-error';
+    delete_option(STDD_Close_Today::OPTION);
+    $check('the form carries its date', false !== strpos($screen(), 'name="stdd_date" value="2026-10-19"'), true);
+    foreach (['yesterday' => '2026-10-18', 'no date' => null, 'other format' => '19-10-2026', 'junk' => 'today'] as $label => $date) {
+        $send('POST', true, 'close', $date);
+        $check("close with {$label}: nothing changes", get_option(STDD_Close_Today::OPTION, 'none'), 'none');
+        $check("close with {$label}: message once", [false !== strpos($screen(), $stale), false !== strpos($screen(), $stale)], [true, false]);
+    }
+    $send('POST');
+    $send('POST', true, 'reopen', '2026-10-18');
+    $check('reopen with yesterday: stays closed', get_option(STDD_Close_Today::OPTION), '2026-10-19');
+    ob_start();
+    $button->settings_panel();
+    $panel = (string) ob_get_clean();
+    ob_start();
+    $button->settings_panel();
+    $check('message once in the settings too', [false !== strpos($panel, $stale), false !== strpos((string) ob_get_clean(), $stale)], [true, false]);
+    $send('POST', true, 'reopen');
+    $check('reopen with today works', get_option(STDD_Close_Today::OPTION, 'none'), 'none');
+    // The new day has no shipping, so no button, but the message still shows.
+    $at('2026-10-18 09:00');
+    $send('POST', true, 'close', '2026-10-17');
+    $shown = $screen();
+    $check('no button that day: message still shown', [false !== strpos($shown, $stale), false === strpos($shown, 'stdd_do')], [true, true]);
+
+    // Orders list filter label
+    $at('2026-10-19 10:00');
+    $label = function () use ($checkout) {
+        ob_start();
+        $checkout->list_filter_dropdown('shop_order', 'top');
+        preg_match('/<option value="2026-10-19"[^>]*>([^<]*)</', (string) ob_get_clean(), $m);
+
+        return $m[1] ?? '';
+    };
+    $closed_text   = sprintf(__('%s (closed today)', 'ship-today-delivery-dates'), '');
+    $excluded_text = sprintf(__('%s (excluded date)', 'ship-today-delivery-dates'), '');
+    $marks         = function ($text) use ($closed_text, $excluded_text) {
+        return [false !== strpos($text, $closed_text), false !== strpos($text, $excluded_text)];
+    };
+    $button->close();
+    $reset();
+    $check('filter: closed with the button', $marks($label()), [true, false]);
+    $options['excluded_dates'] = '19-10-2026';
+    $reset();
+    $check('filter: also in excluded dates', $marks($label()), [false, true]);
+    delete_option(STDD_Close_Today::OPTION);
+    $reset();
+    $check('filter: excluded only', $marks($label()), [false, true]);
+    $options['excluded_dates'] = '';
 
     $check('uninstall removes the option', false !== strpos((string) file_get_contents(dirname(__DIR__) . '/uninstall.php'), "'stdd_closed_date'"), true);
 } finally {

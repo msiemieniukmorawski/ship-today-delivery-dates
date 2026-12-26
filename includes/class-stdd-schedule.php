@@ -568,8 +568,14 @@ final class STDD_Schedule
         return isset($this->excluded[$ymd]) || $this->is_closed_today($ymd);
     }
 
+    /** In the "Excluded dates" setting, not only closed with the button. */
+    public function is_listed_excluded_date(string $ymd): bool
+    {
+        return $this->is_excluded_date($ymd) && isset($this->excluded[$ymd]);
+    }
+
     /** The "No more shipping today" button. The stored date counts only while it is today. */
-    private function is_closed_today(string $ymd): bool
+    public function is_closed_today(string $ymd): bool
     {
         return $ymd === ($this->options['closed_date'] ?? '') && $ymd === $this->now()->format('Y-m-d');
     }

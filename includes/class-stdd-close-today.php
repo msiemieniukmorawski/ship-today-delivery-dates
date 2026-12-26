@@ -20,6 +20,9 @@ final class STDD_Close_Today
 
     const NONCE = 'stdd_close_nonce';
 
+    /** Transient (per user): a button from an out of date page was refused, the message has not been shown yet. */
+    const STALE = 'stdd_close_stale_';
+
     /** The form for the button on the settings screen, which is inside the WooCommerce form. */
     const FORM_ID = 'stdd-close-today';
 
@@ -104,8 +107,12 @@ final class STDD_Close_Today
             wp_die(esc_html__('Sorry, you are not allowed to do this.', 'ship-today-delivery-dates'), '', ['response' => 403]);
         }
 
-        $do = isset($_POST['stdd_do']) ? sanitize_key(wp_unslash($_POST['stdd_do'])) : '';
-        if ('close' === $do) {
+        $do   = isset($_POST['stdd_do']) ? sanitize_key(wp_unslash($_POST['stdd_do'])) : '';
+        $date = isset($_POST['stdd_date']) ? sanitize_text_field(wp_unslash($_POST['stdd_date'])) : '';
+        // The button was about the day it was shown on: a page left open over midnight must not touch the new day.
+        if ($date !== $this->today()) {
+            set_transient(self::STALE . get_current_user_id(), 1, 5 * MINUTE_IN_SECONDS);
+        } elseif ('close' === $do) {
             $this->close();
         } elseif ('reopen' === $do) {
             $this->reopen();
@@ -124,7 +131,11 @@ final class STDD_Close_Today
         if (!$screen || !in_array($screen->id, ['woocommerce_page_wc-orders', 'edit-shop_order'], true) || isset($_GET['action'])) {
             return;
         }
-        if (!current_user_can('manage_woocommerce') || (!$this->is_closed() && !$this->can_close())) {
+        if (!current_user_can('manage_woocommerce')) {
+            return;
+        }
+        $this->stale_message('<div class="notice notice-error"><p>', '</p></div>');
+        if (!$this->is_closed() && !$this->can_close()) {
             return;
         }
 
@@ -137,7 +148,12 @@ final class STDD_Close_Today
     /** Next to the upcoming dates in the settings. */
     public function settings_panel()
     {
-        if (!current_user_can('manage_woocommerce') || (!$this->is_closed() && !$this->can_close())) {
+        if (!current_user_can('manage_woocommerce')) {
+            return;
+        }
+        // Also when the new day is not a ship day and there is no button.
+        $this->stale_message('<p class="notice notice-error inline">', '</p>');
+        if (!$this->is_closed() && !$this->can_close()) {
             return;
         }
 
@@ -152,9 +168,22 @@ final class STDD_Close_Today
         echo '</form>';
     }
 
+    /** Once, after a refused button. */
+    private function stale_message($before, $after)
+    {
+        $key = self::STALE . get_current_user_id();
+        if (!get_transient($key)) {
+            return;
+        }
+        delete_transient($key);
+
+        echo wp_kses_post($before) . esc_html__('This page was out of date, so nothing was changed. Click the button again.', 'ship-today-delivery-dates') . wp_kses_post($after);
+    }
+
     private function print_hidden_fields()
     {
         printf('<input type="hidden" name="action" value="%s" />', esc_attr(self::ACTION));
+        printf('<input type="hidden" name="stdd_date" value="%s" />', esc_attr($this->today()));
         wp_nonce_field(self::ACTION, self::NONCE);
     }
 

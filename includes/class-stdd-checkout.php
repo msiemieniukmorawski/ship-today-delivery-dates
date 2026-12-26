@@ -1143,9 +1143,12 @@ final class STDD_Checkout
                 /* translators: orders list filter, the nearest ship date. %s: option text, e.g. "Shipping: Mon 09.11.2026" */
                 $label = sprintf(__('%s (nearest)', 'ship-today-delivery-dates'), $label);
             }
-            if ($schedule->is_excluded_date($ymd)) {
+            if ($schedule->is_listed_excluded_date($ymd)) {
                 /* translators: orders list filter, a date from the "Excluded dates" setting. %s: option text, e.g. "Shipping: Mon 09.11.2026" */
                 $label = sprintf(__('%s (excluded date)', 'ship-today-delivery-dates'), $label);
+            } elseif ($schedule->is_closed_today($ymd)) {
+                /* translators: orders list filter, today closed with the "No more shipping today" button. %s: option text, e.g. "Shipping: Mon 09.11.2026" */
+                $label = sprintf(__('%s (closed today)', 'ship-today-delivery-dates'), $label);
             }
             printf('<option value="%s"%s>%s</option>', esc_attr($ymd), selected($current, $ymd, false), esc_html($label));
         }

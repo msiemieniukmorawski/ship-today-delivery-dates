@@ -83,7 +83,7 @@ msgstr "Versand %s"
 
 #. translators: checkout tile, order review and orders list. %s: short weekday and date, e.g. "Tue 10.11"
 #: includes/class-stdd-checkout.php:517
-#: includes/class-stdd-checkout.php:1195
+#: includes/class-stdd-checkout.php:1198
 #, php-format
 msgctxt "short date line"
 msgid "delivery %s"
@@ -419,8 +419,8 @@ msgstr "Checkout"
 msgid "Style"
 msgstr "Stil"
 
-#: includes/class-stdd-close-today.php:100
-#: includes/class-stdd-close-today.php:104
+#: includes/class-stdd-close-today.php:103
+#: includes/class-stdd-close-today.php:107
 #: ship-today-delivery-dates.php:611
 #: ship-today-delivery-dates.php:673
 msgid "Sorry, you are not allowed to do this."
@@ -1470,26 +1470,36 @@ msgctxt "weekday with date"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
-#: includes/class-stdd-close-today.php:171
+#: includes/class-stdd-close-today.php:200
 msgid "Shipping is closed for today."
 msgstr "Der Versand ist für heute geschlossen."
 
 #. translators: %d: number of orders
-#: includes/class-stdd-close-today.php:173
+#: includes/class-stdd-close-today.php:202
 #, php-format
 msgid "%d order is set to ship today and stays unchanged."
 msgid_plural "%d orders are set to ship today and stay unchanged."
 msgstr[0] "%d Bestellung wird heute versendet und bleibt unverändert."
 msgstr[1] "%d Bestellungen werden heute versendet und bleiben unverändert."
 
-#: includes/class-stdd-close-today.php:176
+#: includes/class-stdd-close-today.php:205
 msgid "Show orders for today"
 msgstr "Bestellungen für heute anzeigen"
 
-#: includes/class-stdd-close-today.php:185
+#: includes/class-stdd-close-today.php:214
 msgid "Reopen today"
 msgstr "Heute wieder öffnen"
 
-#: includes/class-stdd-close-today.php:185
+#: includes/class-stdd-close-today.php:214
 msgid "No more shipping today"
 msgstr "Heute kein Versand mehr"
+
+#. translators: orders list filter, today closed with the "No more shipping today" button. %s: option text, e.g. "Shipping: Mon 09.11.2026"
+#: includes/class-stdd-checkout.php:1151
+#, php-format
+msgid "%s (closed today)"
+msgstr "%s (heute geschlossen)"
+
+#: includes/class-stdd-close-today.php:180
+msgid "This page was out of date, so nothing was changed. Click the button again."
+msgstr "Diese Seite war veraltet, daher wurde nichts geändert. Klicke erneut auf die Schaltfläche."

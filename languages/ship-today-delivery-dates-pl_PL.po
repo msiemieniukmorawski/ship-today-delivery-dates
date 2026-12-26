@@ -81,7 +81,7 @@ msgstr "wysyłka %s"
 
 #. translators: checkout tile, order review and orders list. %s: short weekday and date, e.g. "Tue 10.11"
 #: includes/class-stdd-checkout.php:517
-#: includes/class-stdd-checkout.php:1195
+#: includes/class-stdd-checkout.php:1198
 #, php-format
 msgctxt "short date line"
 msgid "delivery %s"
@@ -417,8 +417,8 @@ msgstr "Checkout"
 msgid "Style"
 msgstr "Styl"
 
-#: includes/class-stdd-close-today.php:100
-#: includes/class-stdd-close-today.php:104
+#: includes/class-stdd-close-today.php:103
+#: includes/class-stdd-close-today.php:107
 #: ship-today-delivery-dates.php:611
 #: ship-today-delivery-dates.php:673
 msgid "Sorry, you are not allowed to do this."
@@ -1471,12 +1471,12 @@ msgctxt "weekday with date"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
-#: includes/class-stdd-close-today.php:171
+#: includes/class-stdd-close-today.php:200
 msgid "Shipping is closed for today."
 msgstr "Wysyłka na dziś jest zamknięta."
 
 #. translators: %d: number of orders
-#: includes/class-stdd-close-today.php:173
+#: includes/class-stdd-close-today.php:202
 #, php-format
 msgid "%d order is set to ship today and stays unchanged."
 msgid_plural "%d orders are set to ship today and stay unchanged."
@@ -1484,14 +1484,24 @@ msgstr[0] "%d zamówienie ma wysyłkę dzisiaj i pozostaje bez zmian."
 msgstr[1] "%d zamówienia mają wysyłkę dzisiaj i pozostają bez zmian."
 msgstr[2] "%d zamówień ma wysyłkę dzisiaj i pozostaje bez zmian."
 
-#: includes/class-stdd-close-today.php:176
+#: includes/class-stdd-close-today.php:205
 msgid "Show orders for today"
 msgstr "Pokaż zamówienia na dziś"
 
-#: includes/class-stdd-close-today.php:185
+#: includes/class-stdd-close-today.php:214
 msgid "Reopen today"
 msgstr "Otwórz dzisiaj ponownie"
 
-#: includes/class-stdd-close-today.php:185
+#: includes/class-stdd-close-today.php:214
 msgid "No more shipping today"
 msgstr "Dziś już nie wysyłamy"
+
+#. translators: orders list filter, today closed with the "No more shipping today" button. %s: option text, e.g. "Shipping: Mon 09.11.2026"
+#: includes/class-stdd-checkout.php:1151
+#, php-format
+msgid "%s (closed today)"
+msgstr "%s (dzisiaj zamknięte)"
+
+#: includes/class-stdd-close-today.php:180
+msgid "This page was out of date, so nothing was changed. Click the button again."
+msgstr "Ta strona była nieaktualna, więc nic się nie zmieniło. Kliknij przycisk ponownie."
