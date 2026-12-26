@@ -52,11 +52,20 @@
     return (cfg.methods && cfg.methods[method]) || cfg.tiles;
   }
 
-  /** First cfg.count slots whose cutoff has not passed. */
+  /** First cfg.count free slots whose cutoff has not passed. */
   function openTiles(now, method) {
     return tilesFor(method).filter(function (tile) {
-      return tile.cutoff > now;
+      return !tile.full && tile.cutoff > now;
     }).slice(0, cfg.count);
+  }
+
+  /** The open slots with the full days (disabled) before the last of them, like STDD_Checkout::visible_tiles(). */
+  function shownTiles(now, method) {
+    var open = openTiles(now, method);
+    var last = open.length ? open[open.length - 1].value : '';
+    return tilesFor(method).filter(function (tile) {
+      return tile.cutoff > now && (tile.full ? tile.value < last : tile.value <= last);
+    });
   }
 
   /** Shipping method selected in the cart (first package): "method_id:instance_id" or ''. */
@@ -172,22 +181,24 @@
       el('legend', { className: 'stdd-checkout__legend' },
         cfg.label, ' ', el('abbr', { className: 'required', title: cfg.required }, '*')
       ),
-      el('div', { className: 'stdd-checkout__tiles' }, tiles.map(function (tile) {
-        var checked = tile.value === current.value;
-        return el('label', { key: tile.value, className: 'stdd-tile' + (checked ? ' is-checked' : '') },
+      el('div', { className: 'stdd-checkout__tiles' }, shownTiles(current.now, method).map(function (tile) {
+        var checked = !tile.full && tile.value === current.value;
+        return el('label', { key: tile.value, className: 'stdd-tile' + (tile.full ? ' stdd-tile--full' : '') + (checked ? ' is-checked' : '') },
           el('input', {
             type: 'radio',
             className: 'stdd-tile__input',
             name: 'stdd_ship_date',
             value: tile.value,
             checked: checked,
+            disabled: !!tile.full,
             'aria-label': tile.aria,
             onChange: function () {
               setCurrent({ now: nowS(), value: tile.value, notice: '' });
             }
           }),
           el('span', { className: 'stdd-tile__main' }, tile.main),
-          tile.sub ? el('span', { className: 'stdd-tile__sub' }, tile.sub) : null
+          tile.sub ? el('span', { className: 'stdd-tile__sub' }, tile.sub) : null,
+          tile.status ? el('span', { className: 'stdd-tile__status' }, tile.status) : null
         );
       })),
       current.notice ? el('p', { className: 'stdd-checkout__notice', role: 'status', 'aria-live': 'polite' }, current.notice) : null,

@@ -85,6 +85,8 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
 - **Cutoff times per shipping method** (e.g. parcel locker until 15:00, courier until 13:00): tiles and validation follow the selected
   method, and changing the method recalculates the tiles.
 - **Order limit per ship day** - a day that has reached the limit disappears from the tiles and the widget moves on to the next date.
+- **Places left and full days** (with the limit) - tiles can say "3 places left" from a number of free places you choose, and a full day
+  can stay on them, greyed out and marked "Fully booked", instead of disappearing.
 - Local pickup doesn't require a date. HPOS compatible.
 
 **For developers**
@@ -144,6 +146,8 @@ and supports both the HPOS orders list and the legacy posts table.
 | Order admin: changing the ship date | yes, with the module | Dates in orders | Off: the dates are read-only. |
 | "Shipping" column, sorting and filter in the orders list | yes, with the module | Dates in orders | HPOS and the legacy posts table. |
 | Order limit per ship day | **no** (0 = no limit) | Checkout section → Order limit | One count for all shipping methods. Cancelled, refunded and failed orders are not counted. |
+| Show the number of free places | **no** (0 = never) | Checkout section → Order limit | From this number of free places down; equal to the limit or higher = always. Needs a limit. |
+| Show full days as unavailable | **no** | Checkout section → Order limit | Checkout tiles only; the widget skips full days. |
 | Dates of existing orders while the module is off | **no** | Dates in orders | On: rows in emails/thank-you page/My Account, the order admin (read-only) and the list work without the module, according to the switches above. |
 | Cache purge at the cutoff | yes, with LiteSpeed Cache active or the `stdd_purge_cache` action hooked | Advanced → Optional features | The cache is always purged after saving the settings. |
 | WPML | yes, with WPML active | Advanced → Optional features | Four widget texts are registered when saving the settings and shown translated. |
@@ -239,6 +243,7 @@ Regardless of this, the widget is hidden when there's no date in the next 42 day
 | `{delivery_when}` | `tomorrow` / `on Tuesday` |
 | `{delivery_day}` | `on Tuesday` |
 | `{delivery_date}` | `27.10` |
+| `{places_left}` | `3 places left`; empty without the order limit and its threshold, or with more places free |
 
 `{delivery_*}` tokens are empty when delivery = 0. "Today" and "tomorrow" are worked out by the browser in the store's time zone, so
 they stay correct on cached pages. Unknown tokens stay in the text unchanged.
@@ -355,6 +360,11 @@ translations, so a store in Polish or German gets the translation without any ch
   deleted. Orders placed at the same moment for the same day are checked one at a time, so they cannot go over the limit together; an order
   waits only until the one before it is saved, not until it is paid, and for up to 25 seconds; after that the customer is asked
   to place the order again (the shop is busy), which is a different message from a full day.
+- Places left ("Show the number of free places from", 0 = never): a tile with no more free places than that gets a line such as
+  "3 places left" (the same count as the limit), and widget texts can use `{places_left}`. With "Show full days as unavailable" a
+  full day whose cutoff has not passed stays on the tiles between today and the last free date shown, disabled; it does not take
+  the place of a free date and the server still rejects it. When `{places_left}` is on a rendered widget, the page cache is also
+  purged each time the shown number changes.
 
 **Block checkout**
 
@@ -556,6 +566,7 @@ npm install                # first time: @wordpress/env (requires Docker and Nod
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # product, classic checkout, PL shipping, cash on delivery, PL holidays
 npm run test:schedule      # engine test table (tests/cli-schedule-test.php)
+npm run test:places        # places left and full days (tests/cli-places-test.php, tests/js-places-test.js)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip from committed files, without .distignore entries
 npm run env:destroy        # remove the environment
 ```

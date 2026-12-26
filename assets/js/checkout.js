@@ -3,7 +3,8 @@
  *
  * Selecting a tile refreshes the order review. When a cutoff passes on an open page the tile goes, the next slot joins
  * and the selection moves to the nearest slot with a notice. With method schedules, a method change rebuilds the tiles
- * from the #stdd-checkout-data fragment. The server has the final say when the order is placed.
+ * from the #stdd-checkout-data fragment. The server has the final say when the order is placed. Full days (tile.full)
+ * are disabled tiles between the free ones.
  */
 (function ($) {
   'use strict';
@@ -12,12 +13,49 @@
     return Math.floor((Date.now() + (cfg.nowOffset || 0)) / 1000);
   }
 
+  /** The first cfg.count free tiles whose cutoff has not passed. */
+  function freeTiles(cfg, now) {
+    return (cfg.tiles || []).filter(function (tile) { return !tile.full && tile.cutoff > now; }).slice(0, cfg.count);
+  }
+
+  /** Full days shown with them: the ones before the last free tile, like STDD_Checkout::visible_tiles(). */
+  function fullTiles(cfg, now) {
+    var free = freeTiles(cfg, now);
+    var last = free.length ? free[free.length - 1].value : '';
+    return (cfg.tiles || []).filter(function (tile) { return tile.full && tile.cutoff > now && tile.value < last; });
+  }
+
+  /** Adds and removes full days, without touching the ones already in place. */
+  function syncFull($tiles, cfg, now) {
+    var wanted = fullTiles(cfg, now);
+    var values = wanted.map(function (tile) { return tile.value; });
+
+    $tiles.children('.stdd-tile--full').each(function () {
+      var value = $(this).find('.stdd-tile__input').val();
+      if (values.indexOf(value) === -1) {
+        $(this).remove();
+      }
+    });
+    wanted.forEach(function (tile) {
+      var $all = $tiles.children('.stdd-tile');
+      var has = $all.filter(function () { return $(this).find('.stdd-tile__input').val() === tile.value; }).length;
+      if (has) return;
+      var $next = $all.filter(function () { return $(this).find('.stdd-tile__input').val() > tile.value; }).first();
+      if ($next.length) {
+        $next.before(buildTile(tile));
+      } else {
+        $tiles.append(buildTile(tile));
+      }
+    });
+  }
+
   function buildTile(tile) {
     var label = document.createElement('label');
     var input = document.createElement('input');
     var main = document.createElement('span');
 
-    label.className = 'stdd-tile';
+    label.className = tile.full ? 'stdd-tile stdd-tile--full' : 'stdd-tile';
+    input.disabled = !!tile.full;
     input.type = 'radio';
     input.className = 'stdd-tile__input';
     input.name = 'stdd_ship_date';
@@ -35,6 +73,13 @@
       sub.className = 'stdd-tile__sub';
       sub.textContent = tile.sub;
       label.appendChild(sub);
+    }
+    // "3 places left" or "Fully booked"
+    if (tile.status) {
+      var status = document.createElement('span');
+      status.className = 'stdd-tile__status';
+      status.textContent = tile.status;
+      label.appendChild(status);
     }
 
     return label;
@@ -71,13 +116,14 @@
     var prevValue = $fs.find('.stdd-tile__input:checked').val();
     var $tiles = $fs.find('.stdd-checkout__tiles');
     var now = nowS(cfg);
-    var open = (cfg.tiles || []).filter(function (tile) { return tile.cutoff > now; }).slice(0, cfg.count);
+    var open = freeTiles(cfg, now);
 
     $fs.data('stnCfg', cfg);
     $tiles.empty();
     open.forEach(function (tile) {
       $tiles.append(buildTile(tile));
     });
+    syncFull($tiles, cfg, now);
 
     if (!open.length) {
       showNotice($fs, cfg.empty || '');
@@ -95,7 +141,7 @@
         $(document.body).trigger('update_checkout');
       }
     } else if (prevValue) {
-      $tiles.find('.stdd-tile__input').first().prop('checked', true);
+      $tiles.find('.stdd-tile__input:enabled').first().prop('checked', true);
       showNotice($fs, (cfg.moved || '')
         .split('{slot}').join(prevLabel)
         .split('{next_slot}').join(open[0].label || open[0].main));
@@ -125,14 +171,15 @@
     }).get();
 
     (cfg.tiles || []).forEach(function (tile) {
-      if ($tiles.children('.stdd-tile').length < cfg.count && tile.cutoff > now && present.indexOf(tile.value) === -1) {
+      if (!tile.full && $tiles.children('.stdd-tile:not(.stdd-tile--full)').length < cfg.count && tile.cutoff > now && present.indexOf(tile.value) === -1) {
         $tiles.append(buildTile(tile));
         present.push(tile.value);
       }
     });
+    syncFull($tiles, cfg, now);
 
     if (closedValue !== null) {
-      var $first = $tiles.find('.stdd-tile__input').first();
+      var $first = $tiles.find('.stdd-tile__input:enabled').first();
       if ($first.length) {
         $first.prop('checked', true);
         showNotice($fs, cfg.closed

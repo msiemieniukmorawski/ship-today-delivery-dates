@@ -85,6 +85,8 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 - **Godziny graniczne zależne od metody wysyłki** (np. paczkomat do 15:00, kurier do 13:00): kafelki i walidacja wg wybranej metody,
   zmiana metody przelicza kafelki.
 - **Limit zamówień na dzień wysyłki** - dzień, który osiągnął limit, znika z kafelków, a widget przechodzi do następnego terminu.
+- **Wolne miejsca i pełne dni** (przy limicie) - kafelki mogą pokazywać „Zostały 3 miejsca” od wybranej liczby wolnych miejsc, a pełny
+  dzień może na nich zostać, wyszarzony z napisem „Brak miejsc”, zamiast znikać.
 - Odbiór osobisty nie wymaga daty. Zgodność z HPOS.
 
 **Dla programistów**
@@ -144,6 +146,8 @@ WooCommerce i obsługuje listę zamówień HPOS oraz starą tabelę postów.
 | Panel zamówienia: zmiana daty wysyłki | tak, z modułem | Daty w zamówieniach | Wyłączone: daty tylko do odczytu. |
 | Kolumna „Wysyłka”, sortowanie, filtr na liście zamówień | tak, z modułem | Daty w zamówieniach | HPOS i stara tabela postów. |
 | Limit zamówień na dzień wysyłki | **nie** (0 = bez limitu) | Sekcja Checkout → Limit zamówień | Jeden licznik dla wszystkich metod wysyłki. Zamówienia anulowane, zwrócone i nieudane nie są liczone. |
+| Liczba wolnych miejsc | **nie** (0 = nigdy) | Sekcja Checkout → Limit zamówień | Od tylu wolnych miejsc w dół; liczba równa limitowi lub większa = zawsze. Wymaga limitu. |
+| Pełne dni jako niedostępne | **nie** | Sekcja Checkout → Limit zamówień | Tylko kafelki checkoutu; widget pomija pełne dni. |
 | Daty istniejących zamówień przy wyłączonym module | **nie** | Daty w zamówieniach | Włączone: wiersze w mailach/podziękowaniu/Moim koncie, panel (tylko odczyt) i lista działają bez modułu, wg przełączników wyżej. |
 | Czyszczenie cache o godzinie granicznej | tak, gdy aktywny LiteSpeed Cache albo podpięta akcja `stdd_purge_cache` | Zaawansowane → Funkcje opcjonalne | Po zapisie ustawień cache jest czyszczony zawsze. |
 | WPML | tak, gdy aktywny WPML | Zaawansowane → Funkcje opcjonalne | Cztery teksty widgetu rejestrowane przy zapisie ustawień i pokazywane w tłumaczeniu. |
@@ -240,6 +244,7 @@ Niezależnie od tego widget jest ukryty, gdy w najbliższych 42 dniach nie ma ż
 | `{delivery_when}` | `jutro` / `we wtorek` |
 | `{delivery_day}` | `we wtorek` |
 | `{delivery_date}` | `27.10` |
+| `{places_left}` | `Zostały 3 miejsca`; puste bez limitu i progu albo gdy wolnych miejsc jest więcej |
 
 Tokeny `{delivery_*}` są puste, gdy dostawa = 0. „Dziś” i „jutro” liczy przeglądarka w strefie czasowej sklepu, więc są
 poprawne także na stronie z cache. Nieznane tokeny zostają w tekście bez zmian.
@@ -358,6 +363,11 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
   na ten sam dzień są sprawdzane po kolei, więc razem nie przekroczą limitu; zamówienie czeka tylko na zapisanie poprzedniego,
   nie na jego opłacenie, i to najwyżej 25 sekund; potem klient dostaje prośbę o ponowne złożenie zamówienia (sklep jest zajęty),
   inny komunikat niż przy pełnym dniu.
+- Wolne miejsca („Pokazuj liczbę wolnych miejsc od”, 0 = nigdy): kafelek z nie większą liczbą wolnych miejsc dostaje dopisek, np.
+  „Zostały 3 miejsca” (ta sama liczba co w limicie), a w tekstach widgetu działa `{places_left}`. Z opcją „Pokazuj pełne dni jako
+  niedostępne” pełny dzień przed godziną graniczną zostaje na kafelkach między dziś a ostatnim pokazanym wolnym terminem jako
+  nieaktywny; nie zajmuje miejsca wolnego terminu, a serwer nadal go odrzuca. Gdy `{places_left}` jest na wyświetlonym widgecie,
+  cache stron jest czyszczony także przy każdej zmianie pokazywanej liczby.
 
 **Checkout blokowy**
 
@@ -561,6 +571,7 @@ npm install                # pierwszy raz: @wordpress/env (wymaga Dockera i Node
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # produkt, klasyczny checkout, wysyłka PL, płatność przy odbiorze, święta PL
 npm run test:schedule      # tabela przypadków silnika (tests/cli-schedule-test.php)
+npm run test:places        # wolne miejsca i pełne dni (tests/cli-places-test.php, tests/js-places-test.js)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip bez plików deweloperskich (.distignore)
 npm run env:destroy        # usunięcie środowiska
 ```

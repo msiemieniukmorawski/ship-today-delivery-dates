@@ -141,8 +141,10 @@ final class STDD_Checkout_Blocks
         $tiles    = [];
         $rows     = [];
 
-        foreach ($schedule->slots(40, $schedule->now(), STDD_Plugin::FRONTEND_DAYS) as $slot) {
-            $tiles[] = $this->checkout->tile_data($slot);
+        $now      = $schedule->now();
+        $slots    = $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS);
+        $tiles    = $this->checkout->tiles($schedule, $slots, $now);
+        foreach ($slots as $slot) {
             $rows[$slot['ship']->format('Y-m-d')] = $this->checkout->review_lines($slot);
         }
 
@@ -166,10 +168,11 @@ final class STDD_Checkout_Blocks
         // the same ship date can have another delivery date for a method).
         foreach ($this->plugin->methods_with_schedule() as $method) {
             $method_schedule = $this->plugin->schedule($method);
-            $data['methods'][$method]    = [];
+            $method_now                  = $method_schedule->now();
+            $method_slots                = $method_schedule->slots(40, $method_now, STDD_Plugin::FRONTEND_DAYS);
+            $data['methods'][$method]    = $this->checkout->tiles($method_schedule, $method_slots, $method_now);
             $data['methodRows'][$method] = [];
-            foreach ($method_schedule->slots(40, $method_schedule->now(), STDD_Plugin::FRONTEND_DAYS) as $slot) {
-                $data['methods'][$method][] = $this->checkout->tile_data($slot);
+            foreach ($method_slots as $slot) {
                 $data['methodRows'][$method][$slot['ship']->format('Y-m-d')] = $this->checkout->review_lines($slot);
             }
             $data['moved'] = $this->checkout->message('checkout_msg_method');
@@ -187,7 +190,9 @@ final class STDD_Checkout_Blocks
 
         return [
             'label'  => $data['label'],
-            'tiles'  => array_slice($data['tiles'], 0, $data['count']),
+            'tiles'  => array_slice(array_values(array_filter($data['tiles'], function ($tile) {
+                return empty($tile['full']);
+            })), 0, $data['count']),
             'accent' => $data['accent'],
             'hint'   => __('Ship date tiles. The dates are calculated at checkout. Without this block the checkout has no ship date choice.', 'ship-today-delivery-dates'),
             'row'    => $data['rows'] ? reset($data['rows']) : ['', ''],

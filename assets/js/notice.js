@@ -102,7 +102,9 @@
       '{ship_date}': slot.ship_date,
       '{delivery_when}': slot.delivery_ymd ? when(slot.delivery_ymd, deliveryDay) : '',
       '{delivery_day}': deliveryDay,
-      '{delivery_date}': slot.delivery_date
+      '{delivery_date}': slot.delivery_date,
+      // Only in the data when there is a number to show
+      '{places_left}': slot.places_left || ''
     };
 
     return tpl.replace(/\{[a-z_]+\}/g, function (token) {

@@ -45,7 +45,7 @@ final class STDD_Checkout
         'abbr'     => ['class' => true, 'title' => true],
         'div'      => ['class' => true],
         'label'    => ['class' => true],
-        'input'    => ['type' => true, 'class' => true, 'name' => true, 'value' => true, 'data-cutoff' => true, 'aria-label' => true, 'checked' => true],
+        'input'    => ['type' => true, 'class' => true, 'name' => true, 'value' => true, 'data-cutoff' => true, 'aria-label' => true, 'checked' => true, 'disabled' => true],
         'span'     => ['class' => true],
         'p'        => ['class' => true, 'role' => true, 'aria-live' => true, 'hidden' => true],
     ];
@@ -277,7 +277,8 @@ final class STDD_Checkout
     }
 
     /**
-     * Cached pages hold the widget's dates, so the cache is purged when a day has just filled up or has a free place again.
+     * Cached pages hold the widget's dates, so the cache is purged when a day has just filled up or has a free place again,
+     * and when a number of free places the widget shows has changed.
      */
     private function limit_purge(WC_Order $order, $added)
     {
@@ -291,7 +292,13 @@ final class STDD_Checkout
         STDD_Schedule::ignore_order(0);
         STDD_Schedule::reset_order_counts();
 
-        if (STDD_Schedule::order_count($ship) === ($added ? $max : $max - 1)) {
+        $count     = STDD_Schedule::order_count($ship);
+        $threshold = $this->plugin->schedule()->places_threshold();
+        // Set once a page with {places_left} has been rendered, see STDD_Plugin::frontend_config().
+        $shown     = $threshold > 0 && get_option(STDD_Plugin::PLACES_TOKEN_KEY)
+            && STDD_Schedule::visible_places($max - $count, $threshold) !== STDD_Schedule::visible_places($max - $count + ($added ? 1 : -1), $threshold);
+
+        if ($count === ($added ? $max : $max - 1) || $shown) {
             $this->plugin->purge_cache();
         }
     }
@@ -391,10 +398,7 @@ final class STDD_Checkout
             $selected = !empty($o['checkout_preselect']) && $values ? $values[0] : '';
         }
 
-        $tiles = [];
-        foreach ($all as $slot) {
-            $tiles[] = $this->tile_data($slot);
-        }
+        $tiles = $this->tiles($schedule, $all, $now);
 
         $config = [
             'count'     => $count,
@@ -408,7 +412,7 @@ final class STDD_Checkout
         $html  = '<fieldset class="stdd-checkout" id="stdd-checkout" data-stdd-checkout="' . esc_attr(wp_json_encode($config)) . '"' . $style . '>';
         $html .= '<legend class="stdd-checkout__legend">' . esc_html($o['checkout_label']) . ' <abbr class="required" title="' . esc_attr__('required', 'ship-today-delivery-dates') . '">*</abbr></legend>';
         $html .= '<div class="stdd-checkout__tiles">';
-        foreach (array_slice($tiles, 0, $count) as $tile) {
+        foreach (self::visible_tiles($tiles, $count) as $tile) {
             $html .= $this->tile_html($tile, $tile['value'] === $selected);
         }
         $html .= '</div>';
@@ -454,10 +458,8 @@ final class STDD_Checkout
 
         $method   = $this->current_method();
         $schedule = $this->plugin->schedule($method);
-        $tiles    = [];
-        foreach ($schedule->slots(40, $schedule->now(), STDD_Plugin::FRONTEND_DAYS) as $slot) {
-            $tiles[] = $this->tile_data($slot);
-        }
+        $now      = $schedule->now();
+        $tiles    = $this->tiles($schedule, $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS), $now);
         $fragments['#stdd-checkout-data'] = $this->data_element($method, $tiles, max(1, (int) $this->plugin->get_options()['checkout_count']));
 
         return $fragments;
@@ -519,7 +521,43 @@ final class STDD_Checkout
         ];
     }
 
-    public function tile_data(array $slot)
+    /**
+     * Tiles of the free slots, and of the full days before the last of them when the shop shows those, by date.
+     * The page gets them all, visible_tiles() and the scripts cut the list to the number of free tiles shown.
+     */
+    public function tiles(STDD_Schedule $schedule, array $slots, ?DateTimeImmutable $now = null)
+    {
+        $tiles = array_map([$this, 'tile_data'], $slots);
+        if ($slots) {
+            foreach ($schedule->full_slots(end($slots)['ship']->format('Y-m-d'), $now) as $slot) {
+                $tiles[] = $this->tile_data($slot, true);
+            }
+            usort($tiles, function ($a, $b) {
+                return strcmp($a['value'], $b['value']);
+            });
+        }
+
+        return $tiles;
+    }
+
+    /** The first $count free tiles and the full ones up to the last of them. */
+    public static function visible_tiles(array $tiles, $count)
+    {
+        $free = array_values(array_filter($tiles, function ($tile) {
+            return empty($tile['full']);
+        }));
+        $free = array_slice($free, 0, $count);
+        if (!$free) {
+            return [];
+        }
+        $last = end($free)['value'];
+
+        return array_values(array_filter($tiles, function ($tile) use ($last) {
+            return strcmp($tile['value'], $last) <= 0;
+        }));
+    }
+
+    public function tile_data(array $slot, $full = false)
     {
         $o        = $this->plugin->get_options();
         $schedule = $this->plugin->schedule();
@@ -556,7 +594,17 @@ final class STDD_Checkout
         /* translators: checkout tile for screen readers. %1$s: weekday (until form), %2$s: time, e.g. "orders until Sunday 20:00" */
         $aria .= ', ' . sprintf(__('orders until %1$s %2$s', 'ship-today-delivery-dates'), STDD_Schedule::day_label((int) $slot['cutoff']->format('N'), 'until'), $slot['cutoff']->format('H:i'));
 
-        return [
+        // The extra line, unless a custom tile text already says how many places are left.
+        if ($full) {
+            $status = __('Fully booked', 'ship-today-delivery-dates');
+        } else {
+            $status = false === strpos($main_tpl . $sub_tpl, '{places_left}') ? ($labels['places_left'] ?? '') : '';
+        }
+        if ('' !== $status) {
+            $aria .= ', ' . $status;
+        }
+
+        return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + [
             'value'  => $ship->format('Y-m-d'),
             'cutoff' => $slot['cutoff']->getTimestamp(),
             'main'   => $main,
@@ -569,15 +617,19 @@ final class STDD_Checkout
 
     private function tile_html(array $tile, $checked)
     {
+        $full = !empty($tile['full']);
+
         return sprintf(
-            '<label class="stdd-tile"><input type="radio" class="stdd-tile__input" name="%1$s" value="%2$s" data-cutoff="%3$d" aria-label="%4$s"%5$s /><span class="stdd-tile__main">%6$s</span>%7$s</label>',
+            '<label class="stdd-tile%8$s"><input type="radio" class="stdd-tile__input" name="%1$s" value="%2$s" data-cutoff="%3$d" aria-label="%4$s"%5$s /><span class="stdd-tile__main">%6$s</span>%7$s</label>',
             esc_attr(self::FIELD),
             esc_attr($tile['value']),
             (int) $tile['cutoff'],
             esc_attr($tile['aria']),
-            $checked ? ' checked' : '',
+            $full ? ' disabled' : ($checked ? ' checked' : ''),
             esc_html($tile['main']),
-            '' !== $tile['sub'] ? '<span class="stdd-tile__sub">' . esc_html($tile['sub']) . '</span>' : ''
+            ('' !== $tile['sub'] ? '<span class="stdd-tile__sub">' . esc_html($tile['sub']) . '</span>' : '')
+                . (isset($tile['status']) ? '<span class="stdd-tile__status">' . esc_html($tile['status']) . '</span>' : ''),
+            $full ? ' stdd-tile--full' : ''
         );
     }
 
