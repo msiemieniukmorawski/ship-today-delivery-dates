@@ -1002,6 +1002,14 @@ final class STDD_Checkout
     }
 
     /**
+     * Sort direction of the ship date column from the address: desc, anything else is asc.
+     */
+    private function sort_direction($order)
+    {
+        return is_string($order) && 'desc' === strtolower($order) ? 'DESC' : 'ASC';
+    }
+
+    /**
      * HPOS: sorting by ship date (named meta_query clause) and filter by day.
      */
     public function list_query_args($args)
@@ -1015,7 +1023,12 @@ final class STDD_Checkout
 
         if (self::COLUMN === $orderby) {
             $meta_query[self::COLUMN] = ['key' => self::META_SHIP, 'compare' => 'EXISTS'];
-            $args['orderby']          = self::COLUMN;
+            // WooCommerce does not know this column as sortable and has already set DESC, so both are set here.
+            // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- compared with fixed values.
+            $direction        = $this->sort_direction($_GET['order'] ?? '');
+            $args['order']    = $direction;
+            // The ID keeps the pages stable among orders of one day.
+            $args['orderby']  = [self::COLUMN => $direction, 'ID' => $direction];
         }
 
         if ('' !== $filter) {
@@ -1163,7 +1176,9 @@ final class STDD_Checkout
 
         if (($vars['orderby'] ?? '') === self::COLUMN) {
             $vars['meta_key'] = self::META_SHIP; // phpcs:ignore WordPress.DB.SlowDBQuery
-            $vars['orderby']  = 'meta_value';
+            $direction        = $this->sort_direction($vars['order'] ?? '');
+            $vars['order']    = $direction;
+            $vars['orderby']  = ['meta_value' => $direction, 'ID' => $direction];
         }
 
         $filter = $this->filter_param();
