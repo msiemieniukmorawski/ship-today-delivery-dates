@@ -1616,7 +1616,7 @@ final class STDD_Plugin
             </label>
             <span class="description"><?php esc_html_e('(0 = never)', 'ship-today-delivery-dates'); ?></span>
         </p>
-        <p class="description"><?php esc_html_e('A tile gets a line such as "3 places left" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}. Needs a limit above 0.', 'ship-today-delivery-dates'); ?></p>
+        <p class="description"><?php esc_html_e('A tile gets a line such as "3 places left" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0.', 'ship-today-delivery-dates'); ?></p>
         <p>
             <label>
                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[checkout_show_full]" value="1" <?php checked(!empty($o['checkout_show_full'])); ?> />

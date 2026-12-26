@@ -46,6 +46,9 @@ final class STDD_Checkout_Blocks
     /** @var STDD_Plugin */
     private $plugin;
 
+    /** @var bool This cart request asked for current tiles (after a rejected order or a method change). */
+    private $fresh_tiles = false;
+
     /** @var STDD_Checkout */
     private $checkout;
 
@@ -128,6 +131,38 @@ final class STDD_Checkout_Blocks
                 ];
             },
         ]);
+
+        // With an order limit the tiles of an open page go stale. The block asks for new ones with a cart update
+        // (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
+        if (!function_exists('woocommerce_store_api_register_update_callback')) {
+            return;
+        }
+        woocommerce_store_api_register_update_callback([
+            'namespace' => self::API_NAMESPACE,
+            'callback'  => function () {
+                $this->fresh_tiles = true;
+            },
+        ]);
+        woocommerce_store_api_register_endpoint_data([
+            'endpoint'        => 'cart',
+            'namespace'       => self::API_NAMESPACE,
+            'data_callback'   => [$this, 'cart_data'],
+            'schema_callback' => function () {
+                $schema = ['description' => 'Current ship date tiles, only in the response to a cart update of this namespace', 'type' => 'array', 'context' => ['view', 'edit'], 'readonly' => true];
+
+                return ['tiles' => $schema, 'rows' => $schema, 'methods' => $schema, 'methodRows' => $schema];
+            },
+        ]);
+    }
+
+    /** extensions.stdd of the cart, empty except right after the update above. */
+    public function cart_data()
+    {
+        if (!$this->fresh_tiles || $this->plugin->schedule()->max_orders() <= 0) {
+            return [];
+        }
+
+        return array_intersect_key($this->script_data(), array_flip(['tiles', 'rows', 'methods', 'methodRows']));
     }
 
     /**
@@ -163,6 +198,11 @@ final class STDD_Checkout_Blocks
             'reviewRow' => !empty($o['checkout_review_row']),
             'rows'      => $rows,
         ];
+
+        if ($schedule->max_orders() > 0) {
+            $data['refresh']     = true;
+            $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+        }
 
         // Slots and summary rows for each method with its own hours (JS picks by the cart rate;
         // the same ship date can have another delivery date for a method).

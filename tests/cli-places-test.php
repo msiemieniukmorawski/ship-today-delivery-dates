@@ -54,6 +54,16 @@ $set = function (array $changes) use (&$options, $cache, $plugin) {
     STDD_Schedule::reset_order_counts();
 };
 $set([]);
+// The plugin has these hooks already when the shop itself has the module and a limit: drop them, or each would run twice.
+foreach ($GLOBALS['wp_filter'] as $hook => $registered) {
+    foreach ($registered->callbacks as $priority => $callbacks) {
+        foreach ($callbacks as $callback) {
+            if (is_array($callback['function']) && $callback['function'][0] instanceof STDD_Checkout) {
+                remove_filter($hook, $callback['function'], $priority);
+            }
+        }
+    }
+}
 $checkout = new STDD_Checkout($plugin); // registers the order limit hooks
 $before   = get_option(STDD_Plugin::PLACES_TOKEN_KEY, null);
 delete_option(STDD_Plugin::PLACES_TOKEN_KEY);
@@ -130,7 +140,9 @@ try {
     $check('tile with 3 free has no line', isset($tiles()[1]['status']), false);
     $set(['checkout_tile_sub' => '{ship_short}: {places_left}']);
     $check('custom tile text with the token: no second line', [isset($tiles()[0]['status']), false !== strpos($tiles()[0]['sub'], 'Zostało 1 miejsce')], [false, true]);
+    $check('custom tile text: screen readers get the number too', false !== strpos($tiles()[0]['aria'], 'Zostało 1 miejsce'), true);
     $set(['checkout_tile_sub' => null]);
+    $check('the number is said once in the label', substr_count($tiles()[0]['aria'], 'Zostało 1 miejsce'), 1);
 
     // Plural forms
     $remove();
@@ -174,6 +186,41 @@ try {
     $clock = '2027-03-04 09:00';
     $check('full day between free ones', $brief($tiles()), ['03-04', '03-05 full', '03-08']);
     $clock = '2027-03-01 09:00';
+    $remove();
+
+    // Current tiles for an open checkout after a rejected order
+    $set(['checkout_show_full' => false]);
+    $place('2027-03-01');
+    $place('2027-03-01');
+    STDD_Schedule::reset_order_counts();
+    $data = function (array $post) use ($checkout) {
+        $_POST = $post;
+        $fragments = $checkout->checkout_fragments([]);
+        $_POST = [];
+        preg_match('#<script[^>]*>(.*)</script>#s', $fragments['#stdd-checkout-data'] ?? '', $m);
+
+        return isset($m[1]) ? json_decode(trim($m[1]), true) : null;
+    };
+    $new = $data(['post_data' => 'stdd_ship_date=2027-03-01']);
+    $check('classic: new tiles without the full day', [$brief($new['tiles'])[0], $new['gone'] ?? '', false !== strpos($new['unavailable'] ?? '', '{slot}')], ['03-02', '2027-03-01', true]);
+    $check('classic: a free selected day is not reported', isset($data(['post_data' => 'stdd_ship_date=2027-03-02'])['gone']), false);
+    ob_start();
+    $checkout->print_field();
+    $check('classic: the field carries the data element', false !== strpos((string) ob_get_clean(), 'id="stdd-checkout-data"'), true);
+    $blocks = new STDD_Checkout_Blocks($plugin, $checkout);
+    $script = $blocks->script_data();
+    $check('block: the page asks for new tiles', [$script['refresh'] ?? false, false !== strpos($script['unavailable'] ?? '', '{slot}')], [true, true]);
+    $check('block: an ordinary cart response has no tiles', $blocks->cart_data(), []);
+    $asked = new ReflectionProperty($blocks, 'fresh_tiles');
+    $asked->setAccessible(true);
+    $asked->setValue($blocks, true);
+    $fresh = $blocks->cart_data();
+    $check('block: the asked response has them', [array_keys($fresh), $brief($fresh['tiles'])[0]], [['tiles', 'rows'], '03-02']);
+    $set(['checkout_max_orders' => 0]);
+    ob_start();
+    $checkout->print_field();
+    $check('no limit: nothing added to the page', [false !== strpos((string) ob_get_clean(), 'stdd-checkout-data'), $data([]), isset($blocks->script_data()['refresh']), $blocks->cart_data()], [false, null, false, []]);
+    $set(['checkout_max_orders' => 2, 'checkout_show_full' => true]);
     $remove();
 
     // The widget token, PHP side of the cases shared with tests/js-places-test.js

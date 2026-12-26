@@ -244,7 +244,7 @@ Niezależnie od tego widget jest ukryty, gdy w najbliższych 42 dniach nie ma ż
 | `{delivery_when}` | `jutro` / `we wtorek` |
 | `{delivery_day}` | `we wtorek` |
 | `{delivery_date}` | `27.10` |
-| `{places_left}` | `Zostały 3 miejsca`; puste bez limitu i progu albo gdy wolnych miejsc jest więcej |
+| `{places_left}` | `Zostały 3 miejsca`; puste bez limitu i progu albo gdy wolnych miejsc jest więcej. Bywa puste, więc najlepiej dać je na końcu tekstu jako osobne zdanie |
 
 Tokeny `{delivery_*}` są puste, gdy dostawa = 0. „Dziś” i „jutro” liczy przeglądarka w strefie czasowej sklepu, więc są
 poprawne także na stronie z cache. Nieznane tokeny zostają w tekście bez zmian.
@@ -368,6 +368,8 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
   niedostępne” pełny dzień przed godziną graniczną zostaje na kafelkach między dziś a ostatnim pokazanym wolnym terminem jako
   nieaktywny; nie zajmuje miejsca wolnego terminu, a serwer nadal go odrzuca. Gdy `{places_left}` jest na wyświetlonym widgecie,
   cache stron jest czyszczony także przy każdej zmianie pokazywanej liczby.
+- Przy limicie otwarty checkout dostaje aktualne kafelki po odrzuceniu zamówienia (w blokowym także po zmianie metody
+  wysyłki): wybrany dzień, który się zapełnił, przestaje być zaznaczony i klient wybiera ponownie.
 
 **Checkout blokowy**
 

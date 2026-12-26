@@ -2,8 +2,9 @@
  * Ship Today & Delivery Dates for WooCommerce: ship date tiles in the classic checkout.
  *
  * Selecting a tile refreshes the order review. When a cutoff passes on an open page the tile goes, the next slot joins
- * and the selection moves to the nearest slot with a notice. With method schedules, a method change rebuilds the tiles
- * from the #stdd-checkout-data fragment. The server has the final say when the order is placed. Full days (tile.full)
+ * and the selection moves to the nearest slot with a notice. With method schedules or an order limit the
+ * #stdd-checkout-data fragment brings new tiles: after a method change, or after a rejected order, when a day has filled
+ * up. A selected day that is no longer free is unselected, the customer chooses again. The server has the final say when the order is placed. Full days (tile.full)
  * are disabled tiles between the free ones.
  */
 (function ($) {
@@ -111,9 +112,15 @@
     }
   }
 
-  function applyMethod($fs, cfg) {
-    var prev = $fs.data('stnCfg');
-    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+  /** What the tiles show, to notice new data from the server. */
+  function signature(cfg) {
+    return JSON.stringify((cfg.tiles || []).map(function (t) {
+      return [t.value, !!t.full, t.main, t.sub, t.status, t.aria];
+    }));
+  }
+
+  /** Rebuilds the tiles from the data and returns the free ones. */
+  function render($fs, cfg) {
     var $tiles = $fs.find('.stdd-checkout__tiles');
     var now = nowS(cfg);
     var open = freeTiles(cfg, now);
@@ -125,8 +132,56 @@
     });
     syncFull($tiles, cfg, now);
 
+    return open;
+  }
+
+  function check($fs, value) {
+    $fs.find('.stdd-tile__input').filter(function () { return this.value === value; }).prop('checked', true);
+  }
+
+  function sayUnavailable($fs, cfg, label) {
+    showNotice($fs, (cfg.unavailable || '').split('{slot}').join(label));
+  }
+
+  /** Same method, new data: days filled up or freed, numbers of places changed. */
+  function applyTiles($fs, cfg) {
+    var prev = $fs.data('stnCfg');
+    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+    var open = render($fs, cfg);
+
     if (!open.length) {
       showNotice($fs, cfg.empty || '');
+    } else if (prevValue) {
+      var old = (prev.tiles || []).filter(function (t) { return t.value === prevValue; })[0];
+      if (open.some(function (t) { return t.value === prevValue; })) {
+        check($fs, prevValue);
+      } else if (old && old.cutoff <= nowS(cfg)) {
+        // Its cutoff has passed: the same as on a page that was just waiting
+        check($fs, open[0].value);
+        showNotice($fs, cfg.closed.split('{slot}').join(slotLabel(prev, prevValue)).split('{next_slot}').join(open[0].label || open[0].main));
+        $(document.body).trigger('update_checkout');
+      } else {
+        sayUnavailable($fs, cfg, slotLabel(prev, prevValue));
+      }
+    }
+    syncChecked($fs);
+  }
+
+  function applyMethod($fs, cfg) {
+    var prev = $fs.data('stnCfg');
+    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+    var $tiles = $fs.find('.stdd-checkout__tiles');
+    var open = render($fs, cfg);
+
+    if (!open.length) {
+      showNotice($fs, cfg.empty || '');
+      return;
+    }
+
+    // The day filled up: not the method's fault, and the customer chooses again
+    if (prevValue && cfg.gone === prevValue) {
+      sayUnavailable($fs, cfg, slotLabel(prev || cfg, prevValue));
+      syncChecked($fs);
       return;
     }
 
@@ -203,6 +258,8 @@
         // Another shipping method means other slots
         if ((cfg.method || '') !== (($fs.data('stnCfg') || {}).method || '')) {
           applyMethod($fs, cfg);
+        } else if (signature(cfg) !== signature($fs.data('stnCfg'))) {
+          applyTiles($fs, cfg);
         }
         return;
       }
@@ -225,4 +282,10 @@
 
   $(init);
   $(document.body).on('updated_checkout', init);
+  // A rejected order may mean a day has just filled up: fetch the tiles again. The error message stays.
+  $(document.body).on('checkout_error', function () {
+    if ($('.stdd-checkout__data').length) {
+      $(document.body).trigger('update_checkout');
+    }
+  });
 })(jQuery);

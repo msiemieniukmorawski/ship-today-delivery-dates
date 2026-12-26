@@ -376,8 +376,9 @@ final class STDD_Checkout
         $all      = $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS);
         $count    = max(1, (int) $o['checkout_count']);
         // Data element for JS (refreshed by update_checkout), only when some method has its own hours.
-        // Without method schedules the field HTML stays the same.
+        // Without method schedules and without an order limit the field HTML stays the same.
         $per_method = (bool) $this->plugin->methods_with_schedule();
+        $live       = $this->live_tiles();
 
         // Validation requires a date only if the field was in the form (the shortcode can be missing or outside the form)
         $marker = '<input type="hidden" name="' . esc_attr(self::RENDERED) . '" value="1" />';
@@ -421,14 +422,22 @@ final class STDD_Checkout
 
         return [
             'html'  => $html,
-            'data'  => $per_method ? $this->data_json($method, $tiles, $count) : null,
+            'data'  => $live ? $this->data_json($method, $tiles, $count) : null,
             'close' => '</fieldset>',
         ];
     }
 
     /**
+     * Whether the tiles can change under an open checkout: another method has other hours, or a day can fill up.
+     */
+    private function live_tiles()
+    {
+        return $this->plugin->methods_with_schedule() || $this->plugin->schedule()->max_orders() > 0;
+    }
+
+    /**
      * Slots for a method as JSON in #stdd-checkout-data. The update_checkout fragment replaces this element,
-     * checkout.js compares the method and rebuilds the tiles, keeping the selection if the date exists for the new method.
+     * checkout.js compares the method and the tiles and rebuilds them, keeping the selection if the date is still free.
      */
     private function data_element($method, array $tiles, $count)
     {
@@ -447,14 +456,25 @@ final class STDD_Checkout
             'empty'     => __('No delivery dates available. Please contact us.', 'ship-today-delivery-dates'),
         ];
 
+        if ($this->plugin->schedule()->max_orders() > 0) {
+            $data['unavailable'] = $this->message('checkout_msg_unavailable');
+            // The selected day has filled up: the script must not blame the shipping method for it.
+            $posted = $this->posted_ship_date();
+            if ('' !== $posted && $this->plugin->schedule($method)->is_full($posted)) {
+                $data['gone'] = $posted;
+            }
+        }
+
         return (string) wp_json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP);
     }
 
     public function checkout_fragments($fragments)
     {
-        if (!$this->plugin->methods_with_schedule()) {
+        if (!$this->live_tiles()) {
             return $fragments;
         }
+
+        $this->ignore_own_order();
 
         $method   = $this->current_method();
         $schedule = $this->plugin->schedule($method);
@@ -595,13 +615,11 @@ final class STDD_Checkout
         $aria .= ', ' . sprintf(__('orders until %1$s %2$s', 'ship-today-delivery-dates'), STDD_Schedule::day_label((int) $slot['cutoff']->format('N'), 'until'), $slot['cutoff']->format('H:i'));
 
         // The extra line, unless a custom tile text already says how many places are left.
-        if ($full) {
-            $status = __('Fully booked', 'ship-today-delivery-dates');
-        } else {
-            $status = false === strpos($main_tpl . $sub_tpl, '{places_left}') ? ($labels['places_left'] ?? '') : '';
-        }
-        if ('' !== $status) {
-            $aria .= ', ' . $status;
+        $places = $full ? __('Fully booked', 'ship-today-delivery-dates') : ($labels['places_left'] ?? '');
+        $status = $full || false === strpos($main_tpl . $sub_tpl, '{places_left}') ? $places : '';
+        // The label replaces the tile text for screen readers, so it says it also when a custom text does.
+        if ('' !== $places) {
+            $aria .= ', ' . $places;
         }
 
         return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + [

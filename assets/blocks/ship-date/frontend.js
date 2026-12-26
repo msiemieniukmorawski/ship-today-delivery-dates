@@ -7,6 +7,8 @@
  * The date goes to the Store API with setExtensionData, together with 'rendered' (the block was visible). The server has
  * the final say, see STDD_Checkout_Blocks::validate_and_save(). Slots follow the cart rate (cfg.methods["method:instance"],
  * otherwise cfg.tiles).
+ * With an order limit (cfg.refresh) new slots come with a cart update after a rejected order or a method change; a
+ * selected day that is no longer free is unselected.
  * No build step, so wp.element.createElement instead of JSX.
  */
 (function (wc, wp) {
@@ -79,6 +81,36 @@
     return tile.label || tile.main;
   }
 
+  /** Current slots from the server into cfg. Resolves also when there is nothing to fetch or the request fails. */
+  function refreshSlots() {
+    if (!cfg.refresh) {
+      return Promise.resolve();
+    }
+    return wc.blocksCheckout.extensionCartUpdate({ namespace: 'stdd', data: {} }).then(function (cart) {
+      var data = cart && cart.extensions && cart.extensions.stdd;
+      if (data && data.tiles) {
+        Object.keys(data).forEach(function (key) {
+          cfg[key] = data[key];
+        });
+      }
+    }, function () {});
+  }
+
+  function findTile(method, value) {
+    return tilesFor(method).filter(function (tile) { return tile.value === value; })[0];
+  }
+
+  /** The state with a day that is no longer free unselected, or null when the selected day is still fine. */
+  function withoutTaken(prev, method) {
+    var now = nowS();
+    var tile = prev.value ? findTile(method, prev.value) : null;
+    // A passed cutoff is the timer's business.
+    if (!prev.value || (tile && (!tile.full || tile.cutoff <= now))) {
+      return null;
+    }
+    return { now: now, value: '', notice: (cfg.unavailable || '').split('{slot}').join(prev.label || prev.value) };
+  }
+
   function ShipDate(props) {
     var setExtensionData = props.checkoutExtensionData.setExtensionData;
     var visible = useSelect(function (select) {
@@ -99,6 +131,41 @@
     var current = state[0];
     var setCurrent = state[1];
     var tiles = openTiles(current.now, method);
+    // The label of the selected day, kept for a message after it has gone from the data
+    var selected = current.value ? findTile(method, current.value) : null;
+    var labelRef = useRef('');
+    labelRef.current = selected ? label(selected) : labelRef.current;
+    var fetching = useRef(false);
+    var submitting = useSelect(function (select) {
+      var checkout = select('wc/store/checkout');
+      return checkout.isBeforeProcessing() || checkout.isProcessing() || checkout.isAfterProcessing();
+    }, []);
+    var failed = useSelect(function (select) {
+      return select('wc/store/checkout').hasError();
+    }, []);
+    var wasSubmitting = useRef(false);
+
+    // New slots, then unselect the chosen day if it is taken; otherwise the given change
+    function refreshThen(checkedMethod, change) {
+      var chosen = labelRef.current;
+      fetching.current = true;
+      refreshSlots().then(function () {
+        fetching.current = false;
+        setCurrent(function (prev) {
+          var taken = withoutTaken({ value: prev.value, label: chosen }, checkedMethod);
+          return taken || (change ? change(prev) : { now: nowS(), value: prev.value, notice: prev.notice });
+        });
+      });
+    }
+
+    // A rejected order: the day may have just filled up. The error message of the checkout stays.
+    useEffect(function () {
+      var ended = wasSubmitting.current && !submitting;
+      wasSubmitting.current = submitting;
+      if (ended && failed && cfg.refresh) {
+        refreshThen(methodRef.current);
+      }
+    }, [submitting, failed]);
 
     // Shipping method change: keep the selection if possible, otherwise move to the nearest slot with a notice
     useEffect(function () {
@@ -107,13 +174,13 @@
       if (prevMethod === method) {
         return;
       }
-      setCurrent(function (prev) {
+      var move = function (prev) {
         var now = nowS();
         var open = openTiles(now, method);
         if (!prev.value) {
           return prev;
         }
-        var old = tilesFor(prevMethod).filter(function (tile) { return tile.value === prev.value; })[0];
+        var old = findTile(prevMethod, prev.value);
         // Same visible slot first (e.g. same delivery date from another ship date), then same ship date: no notice
         var same = (old && open.filter(function (tile) { return label(tile) === label(old); })[0]) ||
           open.filter(function (tile) { return tile.value === prev.value; })[0];
@@ -127,11 +194,20 @@
             ? cfg.moved.split('{slot}').join(label(old)).split('{next_slot}').join(label(open[0]))
             : ''
         };
-      });
+      };
+      if (cfg.refresh) {
+        // Taken for the previous method means full, not "not for this method"
+        refreshThen(prevMethod, move);
+      } else {
+        setCurrent(move);
+      }
     }, [method]);
 
     useEffect(function () {
       var timer = setInterval(function () {
+        if (fetching.current) {
+          return;
+        }
         setCurrent(function (prev) {
           var now = nowS();
           var open = openTiles(now, methodRef.current);

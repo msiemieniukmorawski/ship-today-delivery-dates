@@ -32,189 +32,189 @@ msgstr "MS-M.pl"
 msgid "https://ms-m.pl"
 msgstr "https://ms-m.pl"
 
-#: includes/class-stdd-checkout-blocks.php:158
-#: includes/class-stdd-checkout.php:413
+#: includes/class-stdd-checkout-blocks.php:193
+#: includes/class-stdd-checkout.php:414
 msgid "required"
 msgstr "wymagane"
 
-#: includes/class-stdd-checkout-blocks.php:160
-#: includes/class-stdd-checkout.php:387
-#: includes/class-stdd-checkout.php:419
-#: includes/class-stdd-checkout.php:447
+#: includes/class-stdd-checkout-blocks.php:195
+#: includes/class-stdd-checkout.php:388
+#: includes/class-stdd-checkout.php:420
+#: includes/class-stdd-checkout.php:456
 msgid "No delivery dates available. Please contact us."
 msgstr "Brak dostępnych terminów dostawy. Skontaktuj się z nami."
 
-#: includes/class-stdd-checkout-blocks.php:197
+#: includes/class-stdd-checkout-blocks.php:237
 msgid "Ship date tiles. The dates are calculated at checkout. Without this block the checkout has no ship date choice."
 msgstr "Kafelki z terminem wysyłki. Terminy są liczone w checkoucie. Bez tego bloku w checkoucie nie ma wyboru terminu."
 
-#: includes/class-stdd-checkout-blocks.php:200
+#: includes/class-stdd-checkout-blocks.php:240
 msgid "Shows the ship date selected in the \"Ship date\" block."
 msgstr "Pokazuje termin wybrany w bloku „Termin wysyłki”."
 
-#: includes/class-stdd-checkout-blocks.php:201
+#: includes/class-stdd-checkout-blocks.php:241
 msgid "Hidden: the order summary row is turned off in WooCommerce → Settings → Delivery dates → Checkout."
 msgstr "Ukryty: wiersz w podsumowaniu zamówienia jest wyłączony w WooCommerce → Ustawienia → Terminy dostawy → Checkout."
 
-#: includes/class-stdd-checkout-blocks.php:414
+#: includes/class-stdd-checkout-blocks.php:454
 msgid "Ship Today & Delivery Dates:"
 msgstr "Ship Today & Delivery Dates:"
 
-#: includes/class-stdd-checkout-blocks.php:415
+#: includes/class-stdd-checkout-blocks.php:455
 msgid "the block checkout has no \"Ship date\" block, so customers cannot choose a ship date (orders are placed without it). Add the block inside the checkout form in the checkout page editor."
 msgstr "checkout blokowy nie ma bloku „Termin wysyłki”, więc klienci nie wybierają terminu (zamówienia przechodzą bez niego). Dodaj blok wewnątrz formularza checkoutu w edytorze strony zamówienia."
 
-#: includes/class-stdd-checkout-blocks.php:417
+#: includes/class-stdd-checkout-blocks.php:457
 msgid "Edit the checkout page"
 msgstr "Edytuj stronę zamówienia"
 
-#: includes/class-stdd-checkout-blocks.php:419
+#: includes/class-stdd-checkout-blocks.php:459
 msgid "Dismiss"
 msgstr "Nie pokazuj więcej"
 
 #. translators: checkout tile, second line. %s: short weekday and date, e.g. "Mon 09.11"
-#: includes/class-stdd-checkout.php:512
+#: includes/class-stdd-checkout.php:532
 #, php-format
 msgctxt "checkout tile"
 msgid "ship %s"
 msgstr "wysyłka %s"
 
 #. translators: checkout tile, order review and orders list. %s: short weekday and date, e.g. "Tue 10.11"
-#: includes/class-stdd-checkout.php:519
-#: includes/class-stdd-checkout.php:1247
+#: includes/class-stdd-checkout.php:539
+#: includes/class-stdd-checkout.php:1265
 #, php-format
 msgctxt "short date line"
 msgid "delivery %s"
 msgstr "dostawa %s"
 
-#: includes/class-stdd-checkout.php:520
+#: includes/class-stdd-checkout.php:540
 msgctxt "checkout tile without a delivery date"
 msgid "ship"
 msgstr "wysyłka"
 
 #. translators: checkout tile for screen readers. %s: weekday and date, e.g. "Monday 09.11"
-#: includes/class-stdd-checkout.php:589
+#: includes/class-stdd-checkout.php:609
 #, php-format
 msgid "Ship %s"
 msgstr "Wysyłka %s"
 
 #. translators: checkout tile for screen readers, after the ship date. %s: weekday and date
-#: includes/class-stdd-checkout.php:592
+#: includes/class-stdd-checkout.php:612
 #, php-format
 msgid "delivery %s"
 msgstr "dostawa %s"
 
 #. translators: checkout tile for screen readers. %1$s: weekday (until form), %2$s: time, e.g. "orders until Sunday 20:00"
-#: includes/class-stdd-checkout.php:595
+#: includes/class-stdd-checkout.php:615
 #, php-format
 msgid "orders until %1$s %2$s"
 msgstr "zamówienia do %1$s %2$s"
 
 #. translators: order review row. %s: short weekday and date, e.g. "Mon 09.11"
-#: includes/class-stdd-checkout.php:727
+#: includes/class-stdd-checkout.php:745
 #, php-format
 msgctxt "order review row"
 msgid "Ship %s"
 msgstr "Wysyłka %s"
 
-#: includes/class-stdd-checkout.php:778
+#: includes/class-stdd-checkout.php:796
 msgctxt "Lowercase the field label inside \"Choose %s.\"? Translate as \"no\" to keep it as entered."
 msgid "yes"
 msgstr "yes"
 
 #. translators: checkout error. %s: field label, e.g. "delivery date"
-#: includes/class-stdd-checkout.php:792
-#: includes/class-stdd-checkout.php:796
-#: includes/class-stdd-checkout.php:806
+#: includes/class-stdd-checkout.php:810
+#: includes/class-stdd-checkout.php:814
+#: includes/class-stdd-checkout.php:824
 #, php-format
 msgid "Choose %s."
 msgstr "Wybierz %s."
 
 #. translators: %s: shipping date, e.g. "pn 26.10"
-#: includes/class-stdd-checkout.php:808
+#: includes/class-stdd-checkout.php:826
 #, php-format
 msgid "Orders for shipping on %s are no longer accepted. Please choose another date."
 msgstr "Przyjmowanie zamówień na wysyłkę %s już się zakończyło. Wybierz inny termin."
 
 #. translators: %s: shipping date, e.g. "pn 26.10"
-#: includes/class-stdd-checkout.php:810
+#: includes/class-stdd-checkout.php:828
 #, php-format
 msgid "Shipping on %s is not available. Please choose another date."
 msgstr "Termin z wysyłką %s jest niedostępny. Wybierz inny termin."
 
 #. translators: checkout notice when the selected date closes on an open page. %1$s: closed date, %2$s: newly selected date
-#: includes/class-stdd-checkout.php:812
+#: includes/class-stdd-checkout.php:830
 #, php-format
 msgid "The %1$s date has just closed, we selected %2$s."
 msgstr "Termin %1$s właśnie się zamknął, zaznaczyliśmy %2$s."
 
-#: includes/class-stdd-checkout.php:813
+#: includes/class-stdd-checkout.php:831
 msgid "The {slot} date is not available for this shipping method, we selected {next_slot}."
 msgstr "Termin {slot} jest niedostępny dla tej metody wysyłki, zaznaczyliśmy {next_slot}."
 
-#: includes/class-stdd-checkout.php:884
+#: includes/class-stdd-checkout.php:902
 #: ship-today-delivery-dates.php:1664
 msgid "Ship date:"
 msgstr "Data wysyłki:"
 
-#: includes/class-stdd-checkout.php:888
+#: includes/class-stdd-checkout.php:906
 #: ship-today-delivery-dates.php:1667
 msgid "Planned delivery:"
 msgstr "Planowana dostawa:"
 
-#: includes/class-stdd-checkout.php:925
+#: includes/class-stdd-checkout.php:943
 msgid "Shipping date"
 msgstr "Termin wysyłki"
 
-#: includes/class-stdd-checkout.php:928
+#: includes/class-stdd-checkout.php:946
 msgid "Ship:"
 msgstr "Wysyłka:"
 
-#: includes/class-stdd-checkout.php:930
+#: includes/class-stdd-checkout.php:948
 msgid "Delivery:"
 msgstr "Dostawa:"
 
-#: includes/class-stdd-checkout.php:938
+#: includes/class-stdd-checkout.php:956
 msgid "Change ship date:"
 msgstr "Zmień datę wysyłki:"
 
 #. translators: %s: date entered in the order edit screen
-#: includes/class-stdd-checkout.php:972
+#: includes/class-stdd-checkout.php:990
 #, php-format
 msgid "Invalid ship date \"%s\". The ship date was not changed."
 msgstr "Nieprawidłowa data wysyłki „%s”. Data wysyłki nie została zmieniona."
 
 #. translators: order note. %1$s: removed ship date (Y-m-d), %2$s: user name
-#: includes/class-stdd-checkout.php:984
+#: includes/class-stdd-checkout.php:1002
 #, php-format
 msgid "Ship date %1$s removed (%2$s)."
 msgstr "Usunięto datę wysyłki %1$s (%2$s)."
 
 #. translators: order note. %1$s: previous ship date (Y-m-d) or "none", %2$s: new ship date, %3$s: user name
-#: includes/class-stdd-checkout.php:993
+#: includes/class-stdd-checkout.php:1011
 #, php-format
 msgid "Ship date changed from %1$s to %2$s (%3$s)."
 msgstr "Zmieniono datę wysyłki z %1$s na %2$s (%3$s)."
 
 #. translators: order note. %1$s: previous ship date (Y-m-d) or "none", %2$s: new ship date, %3$s: user name
-#: includes/class-stdd-checkout.php:993
+#: includes/class-stdd-checkout.php:1011
 msgctxt "no previous ship date"
 msgid "none"
 msgstr "brak"
 
-#: includes/class-stdd-checkout.php:1015
-#: includes/class-stdd-checkout.php:1019
+#: includes/class-stdd-checkout.php:1033
+#: includes/class-stdd-checkout.php:1037
 #: ship-today-delivery-dates.php:1909
 msgctxt "column with the ship date"
 msgid "Shipping"
 msgstr "Wysyłka"
 
-#: includes/class-stdd-checkout.php:1190
+#: includes/class-stdd-checkout.php:1208
 msgid "Shipping: all"
 msgstr "Wysyłka: wszystkie"
 
 #. translators: orders list filter. %s: short weekday and date, e.g. "Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1193
+#: includes/class-stdd-checkout.php:1211
 #, php-format
 msgid "Shipping: %s"
 msgstr "Wysyłka: %s"
@@ -1407,13 +1407,13 @@ msgid "date"
 msgstr "termin"
 
 #. translators: orders list filter, the nearest ship date. %s: option text, e.g. "Shipping: Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1196
+#: includes/class-stdd-checkout.php:1214
 #, php-format
 msgid "%s (nearest)"
 msgstr "%s (najbliższa)"
 
 #. translators: orders list filter, a date from the "Excluded dates" setting. %s: option text, e.g. "Shipping: Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1200
+#: includes/class-stdd-checkout.php:1218
 #, php-format
 msgid "%s (excluded date)"
 msgstr "%s (data wykluczona)"
@@ -1469,7 +1469,7 @@ msgctxt "weekday with date"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
-#: includes/class-stdd-checkout.php:599
+#: includes/class-stdd-checkout.php:618
 msgid "Fully booked"
 msgstr "Brak miejsc"
 
@@ -1490,10 +1490,6 @@ msgstr "Pokazuj liczbę wolnych miejsc od:"
 msgid "(0 = never)"
 msgstr "(0 = nigdy)"
 
-#: ship-today-delivery-dates.php:1619
-msgid "A tile gets a line such as \"3 places left\" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}. Needs a limit above 0."
-msgstr "Kafelek dostaje dopisek, np. „Zostały 3 miejsca”, gdy wolnych miejsc jest nie więcej niż ta liczba; liczba równa limitowi lub większa oznacza, że dopisek jest zawsze. W tekstach widgetu można użyć {places_left}. Wymaga limitu większego od 0."
-
 #: ship-today-delivery-dates.php:1623
 msgid "Show full days as unavailable"
 msgstr "Pokazuj pełne dni jako niedostępne"
@@ -1501,3 +1497,7 @@ msgstr "Pokazuj pełne dni jako niedostępne"
 #: ship-today-delivery-dates.php:1626
 msgid "A full day stays on the checkout tiles, greyed out and marked \"Fully booked\". The widget still skips it."
 msgstr "Pełny dzień zostaje na kafelkach, wyszarzony i oznaczony „Brak miejsc”. Widget nadal go pomija."
+
+#: ship-today-delivery-dates.php:1619
+msgid "A tile gets a line such as \"3 places left\" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0."
+msgstr "Kafelek dostaje dopisek, np. „Zostały 3 miejsca”, gdy wolnych miejsc jest nie więcej niż ta liczba; liczba równa limitowi lub większa oznacza, że dopisek jest zawsze. W tekstach widgetu można użyć {places_left}; token bywa pusty, więc najlepiej dać go na końcu tekstu jako osobne zdanie. Wymaga limitu większego od 0."

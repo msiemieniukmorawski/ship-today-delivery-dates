@@ -243,7 +243,7 @@ Regardless of this, the widget is hidden when there's no date in the next 42 day
 | `{delivery_when}` | `tomorrow` / `on Tuesday` |
 | `{delivery_day}` | `on Tuesday` |
 | `{delivery_date}` | `27.10` |
-| `{places_left}` | `3 places left`; empty without the order limit and its threshold, or with more places free |
+| `{places_left}` | `3 places left`; empty without the order limit and its threshold, or with more places free. Often empty, so put it at the end of a text as a separate sentence |
 
 `{delivery_*}` tokens are empty when delivery = 0. "Today" and "tomorrow" are worked out by the browser in the store's time zone, so
 they stay correct on cached pages. Unknown tokens stay in the text unchanged.
@@ -365,6 +365,8 @@ translations, so a store in Polish or German gets the translation without any ch
   full day whose cutoff has not passed stays on the tiles between today and the last free date shown, disabled; it does not take
   the place of a free date and the server still rejects it. When `{places_left}` is on a rendered widget, the page cache is also
   purged each time the shown number changes.
+- With an order limit an open checkout gets current tiles when the order is rejected (and in the block checkout also after a
+  shipping method change): a selected day that has filled up is unselected and the customer chooses again.
 
 **Block checkout**
 
