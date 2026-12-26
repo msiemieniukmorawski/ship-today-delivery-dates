@@ -548,6 +548,28 @@ the holidays table and cron events (on every multisite site too). Order meta (`_
 
 </details>
 
+<details>
+<summary><b>REST API and webhooks</b></summary>
+
+WooCommerce order endpoints (`wc/v3` and `wc/v2`) and the `order.created` / `order.updated` webhooks carry the dates of each order.
+No new endpoints: the usual WooCommerce API authorization applies. It also works with the Checkout module turned off.
+
+- Fields `stdd_ship_date` and `stdd_delivery_date`: `YYYY-MM-DD` or `null`. Read only, a value sent to the API is ignored.
+- Filters `stdd_ship_date` (exact), `stdd_ship_date_from`, `stdd_ship_date_to` (both ends included). A wrong date gives a 400 error.
+- Sorting `orderby=stdd_ship_date` with `order=asc|desc`. Orders without a ship date stay in the result, at the end in both directions.
+- A ship date changed in the order admin sends `order.updated`.
+
+```bash
+curl -u ck_xxx:cs_xxx \
+  "https://shop.example/wp-json/wc/v3/orders?stdd_ship_date_from=2027-03-01&stdd_ship_date_to=2027-03-05&orderby=stdd_ship_date&order=asc&status=processing&_fields=id,status,stdd_ship_date,stdd_delivery_date"
+```
+
+```json
+[{"id": 1234, "status": "processing", "stdd_ship_date": "2027-03-01", "stdd_delivery_date": "2027-03-02"}]
+```
+
+</details>
+
 ## Development
 
 ```bash
@@ -556,6 +578,7 @@ npm install                # first time: @wordpress/env (requires Docker and Nod
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # product, classic checkout, PL shipping, cash on delivery, PL holidays
 npm run test:schedule      # engine test table (tests/cli-schedule-test.php)
+npm run test:rest          # order fields, filters, sorting and webhooks, HPOS and posts storage (tests/cli-rest-test.php)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip from committed files, without .distignore entries
 npm run env:destroy        # remove the environment
 ```
@@ -577,6 +600,7 @@ ship-today-delivery-dates/
 │   ├── class-stdd-checkout.php   # Classic checkout, orders, orders list
 │   ├── class-stdd-checkout-blocks.php  # Block checkout: "Ship date" block, page insertion, Store API
 │   ├── class-stdd-auto-placement.php  # Automatic display: hooks, block positions
+│   ├── class-stdd-rest.php       # Ship date in the orders REST API and webhooks
 │   ├── class-stdd-blocks-integration.php  # Block script and data (IntegrationInterface)
 │   └── functions.php               # Public stdd_* API
 ├── assets/

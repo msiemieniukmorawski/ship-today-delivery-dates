@@ -553,6 +553,28 @@ tabelę świąt i zdarzenia cron (także na każdej stronie multisite). Meta zam
 
 </details>
 
+<details>
+<summary><b>REST API i webhooki</b></summary>
+
+Endpointy zamówień WooCommerce (`wc/v3` i `wc/v2`) oraz webhooki `order.created` i `order.updated` podają daty zamówienia.
+Nie ma nowych endpointów: obowiązuje zwykła autoryzacja API WooCommerce. Działa także przy wyłączonym module Checkout.
+
+- Pola `stdd_ship_date` i `stdd_delivery_date`: `RRRR-MM-DD` albo `null`. Tylko do odczytu, wartość wysłana do API jest pomijana.
+- Filtry `stdd_ship_date` (dokładna data), `stdd_ship_date_from`, `stdd_ship_date_to` (obie granice włącznie). Błędna data daje błąd 400.
+- Sortowanie `orderby=stdd_ship_date` z `order=asc|desc`. Zamówienia bez daty wysyłki zostają w wynikach, na końcu w obu kierunkach.
+- Zmiana daty wysyłki w panelu zamówienia wysyła `order.updated`.
+
+```bash
+curl -u ck_xxx:cs_xxx \
+  "https://shop.example/wp-json/wc/v3/orders?stdd_ship_date_from=2027-03-01&stdd_ship_date_to=2027-03-05&orderby=stdd_ship_date&order=asc&status=processing&_fields=id,status,stdd_ship_date,stdd_delivery_date"
+```
+
+```json
+[{"id": 1234, "status": "processing", "stdd_ship_date": "2027-03-01", "stdd_delivery_date": "2027-03-02"}]
+```
+
+</details>
+
 ## Rozwój
 
 ```bash
@@ -561,6 +583,7 @@ npm install                # pierwszy raz: @wordpress/env (wymaga Dockera i Node
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # produkt, klasyczny checkout, wysyłka PL, płatność przy odbiorze, święta PL
 npm run test:schedule      # tabela przypadków silnika (tests/cli-schedule-test.php)
+npm run test:rest          # pola, filtry, sortowanie i webhooki zamówień, HPOS i zapis w posts (tests/cli-rest-test.php)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip bez plików deweloperskich (.distignore)
 npm run env:destroy        # usunięcie środowiska
 ```
@@ -582,6 +605,7 @@ ship-today-delivery-dates/
 │   ├── class-stdd-checkout.php   # Klasyczny checkout, zamówienia, lista zamówień
 │   ├── class-stdd-checkout-blocks.php  # Checkout blokowy: blok "Ship date", wstawienie do strony, Store API
 │   ├── class-stdd-auto-placement.php  # Automatyczne wyświetlanie: hooki, miejsca przy blokach
+│   ├── class-stdd-rest.php       # Data wysyłki w REST API zamówień i webhookach
 │   ├── class-stdd-blocks-integration.php  # Skrypt i dane bloku dla checkoutu blokowego (IntegrationInterface)
 │   └── functions.php               # Publiczne API stdd_*
 ├── assets/

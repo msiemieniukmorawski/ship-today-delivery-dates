@@ -28,6 +28,7 @@ require_once __DIR__ . '/includes/class-stdd-schedule.php';
 require_once __DIR__ . '/includes/class-stdd-checkout.php';
 require_once __DIR__ . '/includes/class-stdd-checkout-blocks.php';
 require_once __DIR__ . '/includes/class-stdd-auto-placement.php';
+require_once __DIR__ . '/includes/class-stdd-rest.php';
 require_once __DIR__ . '/includes/functions.php';
 
 final class STDD_Plugin
@@ -163,6 +164,7 @@ final class STDD_Plugin
     public function init_checkout()
     {
         new STDD_Auto_Placement($this);
+        new STDD_Rest();
 
         // Priority 1: test mode must be active before the block checkout computes slots on init 2.
         if (!empty($this->get_options()['test_mode'])) {
