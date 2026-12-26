@@ -102,6 +102,100 @@ foreach ($method_cases as [$label, $options, $now, $cutoff, $ship, $delivery]) {
     printf("%s  %-42s now %s, cutoff %s, ship %s, delivery %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $now, $got[0], $got[1], $got[2] ?: '-', $ok ? '' : "  (expected: {$cutoff}, {$ship}, {$delivery})");
 }
 
+// Excluded ranges and extra shipping dates. $legacy ships Mon-Fri until 14:00, holidays from the table.
+// [label, options, now, expected: cutoff, ship]
+$range = function ($raw) use ($legacy) {
+    return $legacy + ['excluded_dates' => $raw];
+};
+$extra = function ($raw, $excluded = '') use ($legacy) {
+    return $legacy + ['extra_ship_dates' => $raw, 'excluded_dates' => $excluded];
+};
+$date_cases = [
+    ['range: both ends excluded', $range('19-10-2026 - 21-10-2026'), '2026-10-19 09:00', '2026-10-22 14:00', '2026-10-22'],
+    ['range: reversed order', $range('21-10-2026 - 19-10-2026'), '2026-10-19 09:00', '2026-10-22 14:00', '2026-10-22'],
+    ['range: en dash', $range("19-10-2026 – 21-10-2026"), '2026-10-19 09:00', '2026-10-22 14:00', '2026-10-22'],
+    ['range: two dots, then a single date', $range('19-10-2026..21-10-2026, 22-10-2026'), '2026-10-19 09:00', '2026-10-23 14:00', '2026-10-23'],
+    ['range: across the new year', $range('24-12-2026 - 05-01-2027'), '2026-12-23 15:00', '2027-01-07 14:00', '2027-01-07'],
+    ['range: over 366 days is ignored', $range('19-10-2026 - 21-10-2027'), '2026-10-19 09:00', '2026-10-19 14:00', '2026-10-19'],
+    ['extra: Saturday', $extra('17-10-2026 11:00'), '2026-10-16 15:00', '2026-10-17 11:00', '2026-10-17'],
+    ['extra: its cutoff passed', $extra('17-10-2026 11:00'), '2026-10-17 11:00', '2026-10-19 14:00', '2026-10-19'],
+    ['extra: holiday Nov 11', $extra('11-11-2026 09:30'), '2026-11-10 15:00', '2026-11-11 09:30', '2026-11-11'],
+    ['extra: also excluded', $extra('17-10-2026 11:00', '17-10-2026'), '2026-10-16 15:00', '2026-10-19 14:00', '2026-10-19'],
+    ['extra: inside an excluded range', $extra('17-10-2026 11:00', '16-10-2026 - 18-10-2026'), '2026-10-16 09:00', '2026-10-19 14:00', '2026-10-19'],
+    ['extra: no time = 12:00', $extra('17-10-2026'), '2026-10-16 15:00', '2026-10-17 12:00', '2026-10-17'],
+    ['extra: invalid entries skipped', $extra("31-02-2027 10:00\n17-10-2026 25:00, soon\n18-10-2026 10:00"), '2026-10-16 15:00', '2026-10-18 10:00', '2026-10-18'],
+];
+$date_cases[] = ['range: em dash', $range("19-10-2026 \u{2014} 21-10-2026"), '2026-10-19 09:00', '2026-10-22 14:00', '2026-10-22'];
+$date_cases[] = ['missing date: single is skipped', $range('31-09-2026'), '2026-10-01 09:00', '2026-10-01 14:00', '2026-10-01'];
+$date_cases[] = ['missing date: 31-02 does not move', $range('31-02-2027, 99-99-2027'), '2027-03-03 09:00', '2027-03-03 14:00', '2027-03-03'];
+$date_cases[] = ['missing date: whole range skipped', $range('19-10-2026 - 31-11-2026'), '2026-10-19 09:00', '2026-10-19 14:00', '2026-10-19'];
+$date_cases[] = ['break: first slot after 77 days', $range('19-10-2026 - 31-12-2026'), '2026-10-19 09:00', '2027-01-04 14:00', '2027-01-04'];
+$date_cases[] = ['break: day 366 is still found', $range('19-10-2026 - 18-10-2027, 19-10-2027'), '2026-10-19 09:00', '2027-10-20 14:00', '2027-10-20'];
+$date_cases[] = ['break: day 367 is too far', $range('19-10-2026 - 18-10-2027, 19-10-2027 - 20-10-2027'), '2026-10-19 09:00', '-', '-'];
+$date_cases[] = ['break: extra day beyond the window', ['delivery_days' => [], 'extra_ship_dates' => '05-04-2027', 'country_code' => 'PL'], '2026-10-19 09:00', '2027-04-05 12:00', '2027-04-05'];
+$date_cases[] = ['no ship weekday at all', ['delivery_days' => [], 'country_code' => 'PL'], '2026-10-19 09:00', '-', '-'];
+foreach ($date_cases as [$label, $options, $now, $cutoff, $ship]) {
+    $slot  = (new STDD_Schedule($options, $tz))->slots(1, new DateTimeImmutable($now, $tz))[0] ?? null;
+    $got   = $slot ? [$slot['cutoff']->format('Y-m-d H:i'), $slot['ship']->format('Y-m-d')] : ['-', '-'];
+    $ok    = $got === [$cutoff, $ship];
+    $fail += $ok ? 0 : 1;
+    printf("%s  %-42s now %s, cutoff %s, ship %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $now, $got[0], $got[1], $ok ? '' : "  (expected: {$cutoff}, {$ship})");
+}
+// After a long break: the page data (42 days) and the validation (60 days) offer the same dates.
+foreach (['first slot on day 45' => '19-10-2026 - 02-12-2026', 'first slot on day 77' => '19-10-2026 - 31-12-2026'] as $label => $break) {
+    $at    = new DateTimeImmutable('2026-10-19 09:00', $tz);
+    $ships = function ($horizon) use ($range, $break, $tz, $at) {
+        return array_map(function ($slot) {
+            return $slot['ship']->format('Y-m-d');
+        }, (new STDD_Schedule($range($break), $tz))->slots(40, $at, $horizon));
+    };
+    $page = $ships(STDD_Plugin::FRONTEND_DAYS);
+    $ok   = $page && $page === $ships(STDD_Schedule::HORIZON_DAYS) && (new DateTimeImmutable(end($page), $tz))->diff(new DateTimeImmutable($page[0], $tz))->days <= STDD_Plugin::FRONTEND_DAYS;
+    $fail += $ok ? 0 : 1;
+    printf("%s  break: %-34s %d dates, %s to %s\n", $ok ? 'OK  ' : 'FAIL', $label, count($page), $page[0] ?? '-', $page ? end($page) : '-');
+}
+$skipped = [];
+STDD_Schedule::parse_excluded_dates('31-04-2027, 01-05-2027, 01-05-27', $skipped);
+STDD_Schedule::parse_extra_dates("27-12-2026, 10:00\n9-1-2027 9:5", $skipped);
+$ok    = $skipped === ['31-04-2027', '01-05-27', '10:00', '9-1-2027 9:5'];
+$fail += $ok ? 0 : 1;
+printf("%s  skipped entries: %s\n", $ok ? 'OK  ' : 'FAIL', implode(' | ', $skipped));
+
+// A weekday a week or more ahead gets its date. $legacy ships Mon-Fri until 14:00; delivery the next day.
+$dated = $legacy + ['delivery_offset' => 1];
+// [label, excluded dates, now, text, expected]
+$dated_cases = [
+    ['6 days ahead: weekday only', '20-10-2026 - 23-10-2026', '2026-10-20 09:00', 'Wyślemy {ship_when}.', 'Wyślemy w poniedziałek.'],
+    ['7 days ahead: with date', '19-10-2026 - 23-10-2026', '2026-10-19 09:00', 'Wyślemy {ship_when}.', 'Wyślemy w poniedziałek, 26.10.'],
+    ['7 days ahead: cutoff too', '19-10-2026 - 23-10-2026', '2026-10-19 09:00', 'Zamów {cutoff_when}.', 'Zamów do poniedziałku, 26.10 14:00.'],
+    ['delivery 7, ship 6 days ahead', '20-10-2026 - 23-10-2026', '2026-10-20 09:00', '{ship_day} / {delivery_when}', 'w poniedziałek / we wtorek, 27.10'],
+    ['after a long break', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{ship_when} / {cutoff_day}', 'w poniedziałek, 04.01 / poniedziałku, 04.01'],
+    ['date token there: not twice', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{ship_when} ({ship_date}), {delivery_day}', 'w poniedziałek (04.01), we wtorek, 05.01'],
+    ['short token counts as a date', '19-10-2026 - 31-12-2026', '2026-10-19 09:00', '{delivery_day} {delivery_short}', 'we wtorek {delivery_short}'],
+];
+foreach ($dated_cases as [$label, $excluded, $now, $text, $expected]) {
+    $schedule = new STDD_Schedule($dated + ['excluded_dates' => $excluded], $tz);
+    $at       = new DateTimeImmutable($now, $tz);
+    $got      = $schedule->render_text($text, $schedule->slot_labels($schedule->slots(1, $at)[0]), $at);
+    $ok       = $got === $expected;
+    $fail    += $ok ? 0 : 1;
+    printf("%s  dated: %-32s %s%s\n", $ok ? 'OK  ' : 'FAIL', $label, $got, $ok ? '' : "  (expected: {$expected})");
+}
+
+$schedule = new STDD_Schedule($dated + ['excluded_dates' => '19-10-2026 - 31-12-2026'], $tz);
+$at       = new DateTimeImmutable('2026-10-19 09:00', $tz);
+$got      = $schedule->render_text('{ship_when}', $schedule->slot_labels($schedule->slots(1, $at)[0]), $at, '{ship_short}');
+$ok       = 'w poniedziałek' === $got;
+$fail    += $ok ? 0 : 1;
+printf("%s  dated: %-32s %s\n", $ok ? 'OK  ' : 'FAIL', 'date on the other tile line', $got);
+
+$holiday_extra = new STDD_Schedule($extra('11-11-2026'), $tz);
+$nov11         = $holiday_extra->date('2026-11-11');
+$flags         = [$holiday_extra->is_blocked('2026-11-11'), $holiday_extra->could_ship($nov11), $holiday_extra->is_delivery_day($nov11)];
+$ok            = $flags === [false, true, false];
+$fail         += $ok ? 0 : 1;
+printf("%s  extra: holiday not blocked, still no delivery\n", $ok ? 'OK  ' : 'FAIL');
+
 // Plugin: schedule($method) picks the method schedule only for an enabled entry of an existing method (no settings saved:
 // the option comes through pre_option, the method list through reflection). Filters get the method ID as the last argument.
 $plugin  = STDD_Plugin::instance();
@@ -298,6 +392,12 @@ $list           = $checkout->filter_dates();
 $expected       = ['2026-10-12', '2026-10-14', '2026-10-19', '2026-10-21', '2026-10-26', '2026-10-28', '2026-11-02', '2026-11-04', '2026-11-09', '2026-11-16', '2026-11-18'];
 $filter_cases[] = ['no excluded date: dates', implode(',', $list['dates']), implode(',', $expected)];
 $filter_cases[] = ['no excluded date: nearest', $list['nearest'], '2026-10-28'];
+// A break of 150 days: the first ship day after it is still the nearest one (Mon 2027-03-29 is Easter Monday).
+$excluded_dates = '27-10-2026 - 25-03-2027';
+$cache->setValue($plugin, null);
+$list           = $checkout->filter_dates();
+$filter_cases[] = ['150 day break: nearest', $list['nearest'], '2027-03-31'];
+$filter_cases[] = ['150 day break: on the list', var_export(in_array('2027-04-07', $list['dates'], true), true), 'true'];
 foreach ($filter_cases as [$label, $got, $want]) {
     $ok    = $got === $want;
     $fail += $ok ? 0 : 1;

@@ -4,13 +4,13 @@
  *
  * Plain DateTimeImmutable logic in the shop timezone, no HTML.
  *
- * - ship day: a selected weekday that is not a holiday or an excluded date,
+ * - ship day: a selected weekday that is not a holiday, or an extra shipping date; never an excluded date,
  * - cutoff: the time set for that weekday, moved N days back (0 = same day),
  * - delivery: the Nth delivery day after shipping, skipping no-delivery days and holidays (0 = no date),
  * - full day: with an order limit set, a ship day that already has that many orders gets no slot.
  *
  * A method schedule is the same options with overridden days, cutoffs, offsets and optionally delivery days,
- * see STDD_Plugin::schedule($method). Holidays, excluded dates and no-delivery days are shared.
+ * see STDD_Plugin::schedule($method). Holidays, excluded dates, extra shipping dates and no-delivery days are shared.
  */
 
 if (!defined('ABSPATH')) {
@@ -21,6 +21,15 @@ final class STDD_Schedule
 {
     /** How many days ahead to look for slots. */
     const HORIZON_DAYS = 60;
+
+    /** With no slot in the usual window (a long break), how far ahead to look for the first one. */
+    const MAX_SEARCH_DAYS = 366;
+
+    /** Cutoff of an extra shipping date entered without a time. */
+    const EXTRA_DEFAULT_TIME = '12:00';
+
+    /** A longer excluded range is most likely a typo, so it is ignored. */
+    const MAX_RANGE_DAYS = 366;
 
     /** @var array */
     private $options;
@@ -33,6 +42,9 @@ final class STDD_Schedule
 
     /** @var array<string,bool>|null */
     private $excluded = null;
+
+    /** @var array<string,string>|null Extra shipping dates: Y-m-d => cutoff H:i. */
+    private $extra = null;
 
     /** @var string|null Shipping method instance ID ("flat_rate:3"), null = global. Last argument of the filters. */
     private $method;
@@ -124,6 +136,8 @@ final class STDD_Schedule
             'relative' => __('%1$s until %2$s', 'ship-today-delivery-dates'),
             /* translators: {cutoff_when} for later days. %1$s: weekday (until form), %2$s: time, e.g. "until Sunday 20:00" */
             'until'    => __('until %1$s %2$s', 'ship-today-delivery-dates'),
+            /* translators: weekday with its date, for a day a week or more ahead. %1$s: weekday in the form the sentence needs, e.g. "on Monday", %2$s: date, e.g. "01.03" */
+            'dated'    => _x('%1$s, %2$s', 'weekday with date', 'ship-today-delivery-dates'),
         ];
     }
 
@@ -157,11 +171,11 @@ final class STDD_Schedule
     }
 
     /**
-     * A holiday not ignored in settings, or a manually excluded date.
+     * A holiday not ignored in settings and not turned into an extra shipping date, or a manually excluded date.
      */
     public function is_blocked(string $ymd): bool
     {
-        return $this->is_excluded_date($ymd) || $this->is_blocked_holiday($ymd);
+        return $this->is_excluded_date($ymd) || ($this->is_blocked_holiday($ymd) && !$this->is_extra_date($ymd));
     }
 
     private function is_blocked_holiday(string $ymd): bool
@@ -175,13 +189,15 @@ final class STDD_Schedule
      */
     public function could_ship(DateTimeImmutable $day): bool
     {
-        return $this->is_shipping_weekday($day) && !$this->is_blocked_holiday($day->format('Y-m-d'));
+        $ymd = $day->format('Y-m-d');
+
+        return $this->is_extra_date($ymd) || ($this->is_shipping_weekday($day) && !$this->is_blocked_holiday($ymd));
     }
 
     public function is_shipping_day(DateTimeImmutable $day): bool
     {
         $ymd    = $day->format('Y-m-d');
-        $result = $this->is_shipping_weekday($day) && !$this->is_blocked($ymd);
+        $result = !$this->is_excluded_date($ymd) && $this->could_ship($day);
 
         return (bool) apply_filters('stdd_is_shipping_day', $result, $ymd, $this->method);
     }
@@ -192,14 +208,18 @@ final class STDD_Schedule
     public function cutoff_for(DateTimeImmutable $ship_day): DateTimeImmutable
     {
         $weekday = (int) $ship_day->format('N');
-        $time    = (string) apply_filters('stdd_cutoff_time', $this->cutoff_time($weekday), $weekday, $ship_day->format('Y-m-d'), $this->method);
+        $ymd     = $ship_day->format('Y-m-d');
+        $extra   = $this->is_extra_date($ymd);
+        // An extra shipping date has its own cutoff on the same day, also when its weekday is a regular ship day.
+        $default = $extra ? $this->extra[$ymd] : $this->cutoff_time($weekday);
+        $time    = (string) apply_filters('stdd_cutoff_time', $default, $weekday, $ymd, $this->method);
 
         if (!preg_match('/^(\d{2}):(\d{2})$/', $time, $m)) {
             $time = '14:00';
             $m    = [null, '14', '00'];
         }
 
-        $offset = $this->cutoff_offset($weekday);
+        $offset = $extra ? 0 : $this->cutoff_offset($weekday);
 
         return $ship_day->setTime(0, 0)->modify('-' . $offset . ' days')->setTime((int) $m[1], (int) $m[2]);
     }
@@ -264,6 +284,10 @@ final class STDD_Schedule
     /**
      * Next slots whose cutoff has not passed.
      *
+     * With none within STDD_Plugin::FRONTEND_DAYS (a long break) the search goes on up to MAX_SEARCH_DAYS, and the
+     * result covers FRONTEND_DAYS from the first slot found. That does not depend on $horizon_days, so the tiles and the
+     * widget (42 days) offer the same dates as the server validation (60 days).
+     *
      * @return array<int,array{cutoff:DateTimeImmutable,ship:DateTimeImmutable,delivery:?DateTimeImmutable}>
      */
     public function slots(int $count = 1, ?DateTimeImmutable $now = null, int $horizon_days = self::HORIZON_DAYS): array
@@ -272,7 +296,11 @@ final class STDD_Schedule
         $today = $now->setTime(0, 0);
         $slots = [];
 
-        for ($i = 0; $i <= $horizon_days && count($slots) < $count; $i++) {
+        $window = STDD_Plugin::FRONTEND_DAYS;
+        $search = $horizon_days >= $window ? self::MAX_SEARCH_DAYS : $horizon_days;
+        $end    = $horizon_days;
+
+        for ($i = 0; $i <= ($slots ? $end : $search) && count($slots) < $count; $i++) {
             $day = $today->modify('+' . $i . ' days');
 
             if (!$this->is_shipping_day($day)) {
@@ -283,6 +311,10 @@ final class STDD_Schedule
 
             if ($cutoff <= $now || $this->is_full($day->format('Y-m-d'))) {
                 continue;
+            }
+
+            if (!$slots && $i > $window) {
+                $end = max($horizon_days, min(self::MAX_SEARCH_DAYS, $i + $window));
             }
 
             $slots[] = [
@@ -339,9 +371,11 @@ final class STDD_Schedule
 
     /**
      * Replaces slot tokens in a text. {countdown} stays as a marker for JS.
+     * A weekday a week or more ahead gets its date ("on Monday, 01.03"), unless the date token is there already.
+     * The same rule as renderText() in notice.js. $next_to is a text shown beside this one, its date tokens count too.
      * Optional \$labels['ship_short'] and ['delivery_short'] provide {ship_short} and {delivery_short} (checkout tiles).
      */
-    public function render_text(string $text, array $labels, ?DateTimeImmutable $now = null): string
+    public function render_text(string $text, array $labels, ?DateTimeImmutable $now = null, string $next_to = ''): string
     {
         $now      = $now ?: $this->now();
         $today    = $now->format('Y-m-d');
@@ -356,20 +390,37 @@ final class STDD_Schedule
             return $ymd === $tomorrow ? $words['tomorrow'] : $default;
         };
 
+        // Calendar days, so counted as Y-m-d without the shop timezone: a DST change must not shorten a week.
+        $week_ahead = gmdate('Y-m-d', strtotime($today . ' 00:00:00 UTC') + 7 * DAY_IN_SECONDS);
+        $shown      = $text . $next_to;
+        $weekday    = function ($kind) use ($labels, $words, $week_ahead, $shown) {
+            $day = $labels[$kind . '_day'];
+
+            if ('' === $day || $labels[$kind . '_ymd'] < $week_ahead
+                || false !== strpos($shown, '{' . $kind . '_date}') || false !== strpos($shown, '{' . $kind . '_short}')) {
+                return $day;
+            }
+            return sprintf($words['dated'], $day, $labels[$kind . '_date']);
+        };
+
+        $cutoff_day   = $weekday('cutoff');
+        $ship_day     = $weekday('ship');
+        $delivery_day = $weekday('delivery');
+
         $cutoff_when = $labels['cutoff_ymd'] === $today || $labels['cutoff_ymd'] === $tomorrow
             ? sprintf($words['relative'], $when($labels['cutoff_ymd'], ''), $labels['cutoff_time'])
-            : sprintf($words['until'], $labels['cutoff_day'], $labels['cutoff_time']);
+            : sprintf($words['until'], $cutoff_day, $labels['cutoff_time']);
 
         $replace = [
             '{cutoff_when}'   => $cutoff_when,
-            '{cutoff_day}'    => $labels['cutoff_day'],
+            '{cutoff_day}'    => $cutoff_day,
             '{cutoff_time}'   => $labels['cutoff_time'],
             '{cutoff_date}'   => $labels['cutoff_date'],
-            '{ship_when}'     => $when($labels['ship_ymd'], $labels['ship_day']),
-            '{ship_day}'      => $labels['ship_day'],
+            '{ship_when}'     => $when($labels['ship_ymd'], $ship_day),
+            '{ship_day}'      => $ship_day,
             '{ship_date}'     => $labels['ship_date'],
-            '{delivery_when}' => $labels['delivery_ymd'] ? $when($labels['delivery_ymd'], $labels['delivery_day']) : '',
-            '{delivery_day}'  => $labels['delivery_day'],
+            '{delivery_when}' => $labels['delivery_ymd'] ? $when($labels['delivery_ymd'], $delivery_day) : '',
+            '{delivery_day}'  => $delivery_day,
             '{delivery_date}' => $labels['delivery_date'],
         ];
         // Short forms from the checkout tiles, only when the caller passes them (the widget doesn't)
@@ -510,18 +561,105 @@ final class STDD_Schedule
     public function is_excluded_date(string $ymd): bool
     {
         if (null === $this->excluded) {
-            $this->excluded = [];
-            $raw            = str_replace(["\r\n", "\r", "\n"], ',', (string) ($this->options['excluded_dates'] ?? ''));
-
-            foreach (array_filter(array_map('trim', explode(',', $raw))) as $item) {
-                $dt = DateTime::createFromFormat('!d-m-Y', $item, $this->tz);
-                if ($dt) {
-                    $this->excluded[$dt->format('Y-m-d')] = true;
-                }
-            }
+            $this->excluded = self::parse_excluded_dates((string) ($this->options['excluded_dates'] ?? ''));
         }
 
         return isset($this->excluded[$ymd]);
+    }
+
+    public function is_extra_date(string $ymd): bool
+    {
+        if (null === $this->extra) {
+            $this->extra = self::parse_extra_dates((string) ($this->options['extra_ship_dates'] ?? ''));
+        }
+
+        return isset($this->extra[$ymd]);
+    }
+
+    /**
+     * "dd-mm-yyyy" or a range "dd-mm-yyyy - dd-mm-yyyy" (hyphen, en or em dash or two dots, both ends included,
+     * any order), one per line or comma-separated. An entry with a date that does not exist is skipped as a whole.
+     *
+     * @param string[] $skipped Receives the skipped entries.
+     * @return array<string,bool> Keys are Y-m-d.
+     */
+    public static function parse_excluded_dates(string $raw, array &$skipped = []): array
+    {
+        // UTC: only calendar days are counted, a DST change must not shorten a range.
+        $utc   = new DateTimeZone('UTC');
+        $dates = [];
+
+        foreach (self::split_list($raw) as $item) {
+            $ends  = preg_match('/^(\d{1,2}-\d{1,2}-\d{4})\s*(?:-|–|—|\.\.)\s*(\d{1,2}-\d{1,2}-\d{4})$/u', $item, $m) ? [$m[1], $m[2]] : [$item, $item];
+            $first = self::parse_day($ends[0]);
+            $last  = self::parse_day($ends[1]);
+
+            if (null === $first || null === $last) {
+                $skipped[] = $item;
+                continue;
+            }
+            $from = new DateTime($first, $utc);
+            $to   = new DateTime($last, $utc);
+            if ($from > $to) {
+                [$from, $to] = [$to, $from];
+            }
+            if ($from->diff($to)->days >= self::MAX_RANGE_DAYS) {
+                $skipped[] = $item;
+                continue;
+            }
+            for (; $from <= $to; $from->modify('+1 day')) {
+                $dates[$from->format('Y-m-d')] = true;
+            }
+        }
+
+        return $dates;
+    }
+
+    /**
+     * "dd-mm-yyyy HH:MM", one per line or comma-separated; without a time the cutoff is EXTRA_DEFAULT_TIME.
+     * Invalid entries are skipped.
+     *
+     * @param string[] $skipped Receives the skipped entries.
+     * @return array<string,string> Y-m-d => cutoff H:i.
+     */
+    public static function parse_extra_dates(string $raw, array &$skipped = []): array
+    {
+        $dates = [];
+
+        foreach (self::split_list($raw) as $item) {
+            $ymd  = preg_match('/^(\S+)(?:\s+(\d{1,2}):(\d{2}))?$/', $item, $m) ? self::parse_day($m[1]) : null;
+            $time = self::EXTRA_DEFAULT_TIME;
+
+            if (null !== $ymd && isset($m[2])) {
+                $time = sprintf('%02d:%02d', $m[2], $m[3]);
+                if ((int) $m[2] > 23 || (int) $m[3] > 59) {
+                    $ymd = null;
+                }
+            }
+            if (null === $ymd) {
+                $skipped[] = $item;
+                continue;
+            }
+            $dates[$ymd] = $time;
+        }
+
+        return $dates;
+    }
+
+    /** "dd-mm-yyyy" to Y-m-d, null for anything else, also a date that does not exist. */
+    private static function parse_day(string $day): ?string
+    {
+        if (!preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})$/', $day, $m) || !checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return null;
+        }
+
+        return sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
+    }
+
+    /** @return string[] Trimmed entries of a textarea list. */
+    private static function split_list(string $raw): array
+    {
+        return array_filter(array_map('trim', (array) preg_split('/[\r\n,]+/', $raw)));
     }
 
     private function load_holidays(): void

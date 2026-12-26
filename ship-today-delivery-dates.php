@@ -616,8 +616,37 @@ final class STDD_Plugin
 
         $input         = (array) wp_unslash($_POST[self::OPTION_KEY] ?? []);
         $input['_tab'] = 'checkout' === $section ? 'checkout' : 'settings';
+        if ('settings' === $input['_tab']) {
+            $this->warn_skipped_dates($input);
+        }
         update_option(self::OPTION_KEY, $this->sanitize_options($input));
         // phpcs:enable
+    }
+
+    /**
+     * Lists the entries of both date fields that have no effect. Only on a form save: sanitize_options() can run twice.
+     */
+    private function warn_skipped_dates(array $input)
+    {
+        $excluded = [];
+        $extra    = [];
+        STDD_Schedule::parse_excluded_dates(sanitize_textarea_field($input['excluded_dates'] ?? ''), $excluded);
+        STDD_Schedule::parse_extra_dates(sanitize_textarea_field($input['extra_ship_dates'] ?? ''), $extra);
+
+        $warnings = [
+            /* translators: %s: comma-separated list of the entries as typed */
+            'excluded' => [$excluded, __('Excluded dates: these entries were skipped, so they exclude nothing: %s', 'ship-today-delivery-dates')],
+            /* translators: %s: comma-separated list of the entries as typed */
+            'extra'    => [$extra, __('Extra shipping days: these entries were skipped and not saved: %s', 'ship-today-delivery-dates')],
+        ];
+        // WooCommerce saves on wp_loaded, before the admin includes that define add_settings_error().
+        require_once ABSPATH . 'wp-admin/includes/template.php';
+        foreach ($warnings as $code => [$skipped, $text]) {
+            if ($skipped) {
+                // settings_errors() prints the message as HTML.
+                add_settings_error(self::OPTION_KEY, 'stdd_skipped_' . $code, sprintf(esc_html($text), esc_html(implode(', ', $skipped))), 'warning');
+            }
+        }
     }
 
     /** Error on the WooCommerce settings page. The class is missing outside the admin, e.g. in cron. WooCommerce escapes the text. */
@@ -674,6 +703,7 @@ final class STDD_Plugin
         add_settings_field('delivery_days', __('Delivery weekdays & cutoff times', 'ship-today-delivery-dates'), [$this, 'field_delivery_days'], 'ship-today-delivery-dates', 'stdd_main');
         add_settings_field('delivery', __('Delivery', 'ship-today-delivery-dates'), [$this, 'field_delivery'], 'ship-today-delivery-dates', 'stdd_main');
         add_settings_field('excluded_dates', __('Excluded dates', 'ship-today-delivery-dates'), [$this, 'field_excluded_dates'], 'ship-today-delivery-dates', 'stdd_main');
+        add_settings_field('extra_ship_dates', __('Extra shipping days', 'ship-today-delivery-dates'), [$this, 'field_extra_ship_dates'], 'ship-today-delivery-dates', 'stdd_main');
         add_settings_field('preview', __('Upcoming dates', 'ship-today-delivery-dates'), [$this, 'field_preview'], 'ship-today-delivery-dates', 'stdd_main');
 
         add_settings_section(
@@ -776,6 +806,13 @@ final class STDD_Plugin
         $options['no_delivery_days'] = array_map('intval', $input['no_delivery_days'] ?? []);
 
         $options['excluded_dates'] = sanitize_textarea_field($input['excluded_dates'] ?? '');
+
+        // Invalid entries are dropped; the stored form always shows the time in use.
+        $extra = [];
+        foreach (STDD_Schedule::parse_extra_dates(sanitize_textarea_field($input['extra_ship_dates'] ?? '')) as $ymd => $time) {
+            $extra[] = substr($ymd, 8, 2) . '-' . substr($ymd, 5, 2) . '-' . substr($ymd, 0, 4) . ' ' . $time;
+        }
+        $options['extra_ship_dates'] = implode("\n", $extra);
 
         $options['excluded_holiday_dates'] = array_values(array_filter(
             array_map('sanitize_text_field', (array) ($input['excluded_holiday_dates'] ?? [])),
@@ -918,6 +955,8 @@ final class STDD_Plugin
     public function render_settings_tab()
     {
         echo '<div class="stdd-settings">';
+        // WooCommerce does not print these by itself.
+        settings_errors(self::OPTION_KEY);
         $this->render_section($this->current_section());
         echo '</div>';
     }
@@ -975,6 +1014,7 @@ final class STDD_Plugin
             'delivery_offset' => 0,
             'no_delivery_days' => [7],
             'excluded_dates' => '',
+            'extra_ship_dates' => '', // "dd-mm-yyyy HH:MM" per line, ship days with their own cutoff
             'excluded_holiday_dates' => [], // ignored holidays (shipping allowed), Y-m-d
             'country_code' => 'PL',
             'language_code' => 'PL',
@@ -1783,11 +1823,22 @@ final class STDD_Plugin
     {
         $o = $this->get_options();
         printf(
-            '<textarea name="%s[excluded_dates]" rows="4" class="large-text" style="max-width:400px" placeholder="24-12-2025&#10;31-12-2025&#10;02-01-2026">%s</textarea>',
+            '<textarea name="%s[excluded_dates]" rows="4" class="large-text" style="max-width:400px" placeholder="02-01-2026&#10;24-12-2026 - 02-01-2027">%s</textarea>',
             esc_attr(self::OPTION_KEY),
             esc_textarea($o['excluded_dates'])
         );
-        echo '<p class="description">' . esc_html__('Enter dates in dd-mm-yyyy format, one per line or comma-separated. These dates are excluded even if they are weekdays.', 'ship-today-delivery-dates') . '</p>';
+        echo '<p class="description">' . esc_html__('Enter dates in dd-mm-yyyy format, one per line or comma-separated. A range such as 24-12-2026 - 02-01-2027 excludes both dates and every day between them (at most 366 days). These dates are excluded even if they are weekdays.', 'ship-today-delivery-dates') . '</p>';
+    }
+
+    public function field_extra_ship_dates()
+    {
+        $o = $this->get_options();
+        printf(
+            '<textarea name="%s[extra_ship_dates]" rows="4" class="large-text" style="max-width:400px" placeholder="27-12-2026 12:00&#10;06-01-2027 10:00">%s</textarea>',
+            esc_attr(self::OPTION_KEY),
+            esc_textarea($o['extra_ship_dates'])
+        );
+        echo '<p class="description">' . esc_html__('One date per line or comma-separated: dd-mm-yyyy HH:MM, where the time is the cutoff on the same day. Without a time, 12:00 is used. We ship on these days even if the weekday is not a shipping day or it is a holiday. A date also listed in excluded dates stays excluded. Delivery days do not change. Shared by all shipping methods.', 'ship-today-delivery-dates') . '</p>';
     }
 
     /**
@@ -1822,7 +1873,7 @@ final class STDD_Plugin
 
         if (!$slots) {
             /* translators: %d: number of days searched */
-            echo '<p class="description">' . esc_html(sprintf(_n('No dates in the next %d day. Check the shipping days.', 'No dates in the next %d days. Check the shipping days.', STDD_Schedule::HORIZON_DAYS, 'ship-today-delivery-dates'), STDD_Schedule::HORIZON_DAYS)) . '</p>';
+            echo '<p class="description">' . esc_html(sprintf(_n('No dates in the next %d day. Check the shipping days.', 'No dates in the next %d days. Check the shipping days.', STDD_Schedule::MAX_SEARCH_DAYS, 'ship-today-delivery-dates'), STDD_Schedule::MAX_SEARCH_DAYS)) . '</p>';
             return false;
         }
 

@@ -543,8 +543,9 @@ final class STDD_Checkout
             $sub_tpl = $this->plugin->t('checkout_tile_sub', $sub_tpl);
         }
 
-        $main = trim($schedule->render_text($main_tpl, $labels));
-        $sub  = '' === $sub_tpl ? '' : trim($schedule->render_text($sub_tpl, $labels));
+        // Both lines of a tile are read together, so a date token in one keeps the other from repeating it.
+        $main = trim($schedule->render_text($main_tpl, $labels, null, $sub_tpl));
+        $sub  = '' === $sub_tpl ? '' : trim($schedule->render_text($sub_tpl, $labels, null, $main_tpl));
 
         /* translators: checkout tile for screen readers. %s: weekday and date, e.g. "Monday 09.11" */
         $aria = sprintf(__('Ship %s', 'ship-today-delivery-dates'), $name($ship));
@@ -1059,7 +1060,7 @@ final class STDD_Checkout
      * Ship dates for the orders list filter: the nearest real ship day from today on, FILTER_BEFORE dates before it and
      * FILTER_AFTER after it. Covers the global schedule and the method schedules. Manually excluded dates stay in and
      * count as entries, see STDD_Schedule::could_ship(), but "nearest" is a real ship day, so it is never an excluded date.
-     * Without a real ship day in the next 120 days the list goes around today and has no "nearest".
+     * Without a real ship day in the next MAX_SEARCH_DAYS the list goes around today and has no "nearest".
      *
      * @return array{dates:string[],nearest:string}
      */
@@ -1094,7 +1095,8 @@ final class STDD_Checkout
         $before  = [];
         $nearest = '';
 
-        for ($i = 0; $i <= 120; $i++) {
+        // As far as slots() looks, so orders placed for the first day after a long break are on the list.
+        for ($i = 0; $i <= STDD_Schedule::MAX_SEARCH_DAYS; $i++) {
             $day = $today->modify('+' . $i . ' days');
             if ($ships($day)) {
                 $anchor  = $day;
