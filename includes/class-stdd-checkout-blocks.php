@@ -132,8 +132,8 @@ final class STDD_Checkout_Blocks
             },
         ]);
 
-        // With an order limit the tiles of an open page go stale. The block asks for new ones with a cart update
-        // (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
+        // The tiles of an open page can go stale (a day fills up, is closed or excluded). The block asks for new ones with a
+        // cart update (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
         if (!function_exists('woocommerce_store_api_register_update_callback')) {
             return;
         }
@@ -158,7 +158,7 @@ final class STDD_Checkout_Blocks
     /** extensions.stdd of the cart, empty except right after the update above. */
     public function cart_data()
     {
-        if (!$this->fresh_tiles || $this->plugin->schedule()->max_orders() <= 0) {
+        if (!$this->fresh_tiles) {
             return [];
         }
 
@@ -203,9 +203,10 @@ final class STDD_Checkout_Blocks
             'rows'      => $rows,
         ];
 
+        $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+        // With a limit days fill up: the block refreshes after any rejected order and after a method change
         if ($schedule->max_orders() > 0) {
-            $data['refresh']     = true;
-            $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+            $data['refresh'] = true;
         }
 
         // Slots and summary rows for each method with its own hours (JS picks by the cart rate;
@@ -508,8 +509,9 @@ final class STDD_Checkout_Blocks
             throw new RouteException('stdd_ship_date_required', esc_html($this->checkout->choose_message()), 400);
         }
 
-        // A draft or unpaid order reused by the Store API must not block its own date in the order limit.
-        STDD_Schedule::ignore_order((int) $order->get_id());
+        // A draft or unpaid order reused by the Store API must not block its own date in the order limit. A new order after
+        // a cart change is another one: the old unpaid order keeps its place.
+        $this->checkout->saving_order($order->get_id());
 
         // The order is still a draft here and takes its place only as pending, so the lock stays until then
         // (STDD_Checkout::release_after_save()): the place found now cannot go to another order in between.

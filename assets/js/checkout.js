@@ -149,9 +149,9 @@
     showNotice($fs, (cfg.unavailable || '').split('{slot}').join(label));
   }
 
-  /** With an order limit (only then the data has this message) days fill up under an open page. */
-  function limited(cfg) {
-    return !!(cfg && cfg.unavailable);
+  /** The data may change the tiles: with an order limit (refresh), or asked for after a refused date (forced). */
+  function changeable(cfg) {
+    return !!(cfg && (cfg.refresh || cfg.forced));
   }
 
   /** Same method, new data: days filled up or freed, numbers of places changed. */
@@ -269,7 +269,7 @@
         // Another shipping method means other slots
         if ((cfg.method || '') !== (($fs.data('stnCfg') || {}).method || '')) {
           applyMethod($fs, cfg);
-        } else if (limited(cfg) && signature(cfg) !== signature($fs.data('stnCfg'))) {
+        } else if (changeable(cfg) && signature(cfg) !== signature($fs.data('stnCfg'))) {
           applyTiles($fs, cfg);
         }
         return;
@@ -292,12 +292,26 @@
   });
 
   $(init);
-  $(document.body).on('updated_checkout', init);
-  // A rejected order may mean a day has just filled up: fetch the tiles again. The error message stays.
-  $(document.body).on('checkout_error', function () {
-    var live = $('.stdd-checkout[data-stdd-checkout]').filter(function () { return limited($(this).data('stnCfg')); });
-    if (live.length) {
-      $(document.body).trigger('update_checkout');
+  $(document.body).on('updated_checkout', function () {
+    init();
+    $('input[name="stdd_refresh"]').remove();
+  });
+  // Fetch the tiles again after a rejected order: with a limit always (a day may have just filled up), without one only
+  // when the server refused the date (closed or excluded meanwhile). The error message stays.
+  $(document.body).on('checkout_error', function (event, message) {
+    var $fs = $('.stdd-checkout[data-stdd-checkout]');
+    var limit = $fs.filter(function () { return !!($(this).data('stnCfg') || {}).refresh; }).length > 0;
+    var refused = String(message || '').indexOf('data-stdd-unavailable') !== -1;
+    if (!$fs.length || (!limit && !refused)) {
+      return;
     }
+    if (refused) {
+      // Without a limit the server sends no tiles unless asked, and there may be no element to put them in
+      if (!$fs.find('.stdd-checkout__data').length) {
+        $fs.append('<script type="application/json" id="stdd-checkout-data" class="stdd-checkout__data">{}</scr' + 'ipt>');
+      }
+      $fs.append('<input type="hidden" name="stdd_refresh" value="1">');
+    }
+    $(document.body).trigger('update_checkout');
   });
 })(jQuery);

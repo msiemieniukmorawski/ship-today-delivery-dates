@@ -7,8 +7,8 @@
  * The date goes to the Store API with setExtensionData, together with 'rendered' (the block was visible). The server has
  * the final say, see STDD_Checkout_Blocks::validate_and_save(). Slots follow the cart rate (cfg.methods["method:instance"],
  * otherwise cfg.tiles).
- * With an order limit (cfg.refresh) new slots come with a cart update after a rejected order or a method change; a
- * selected day that is no longer free is unselected.
+ * New slots come with a cart update when the server refused the date, and with an order limit (cfg.refresh) after any
+ * rejected order or a method change; a selected day that is no longer free is unselected.
  * No build step, so wp.element.createElement instead of JSX.
  */
 (function (wc, wp) {
@@ -86,11 +86,17 @@
     return tile.ship || label(tile);
   }
 
-  /** Current slots from the server into cfg. Resolves also when there is nothing to fetch or the request fails. */
+  /** Whether the server refused the selected date in the last attempt: the notice carries the error code. */
+  function dateRefused() {
+    return ['wc/cart', 'wc/checkout'].some(function (context) {
+      return (wp.data.select('core/notices').getNotices(context) || []).some(function (notice) {
+        return notice.id === 'stdd_slot_unavailable';
+      });
+    });
+  }
+
+  /** Current slots from the server into cfg. Resolves also when the request fails. */
   function refreshSlots() {
-    if (!cfg.refresh) {
-      return Promise.resolve();
-    }
     return wc.blocksCheckout.extensionCartUpdate({ namespace: 'stdd', data: {} }).then(function (cart) {
       var data = cart && cart.extensions && cart.extensions.stdd;
       if (data && data.tiles) {
@@ -167,6 +173,8 @@
       return select('wc/store/checkout').hasError();
     }, []);
     var wasSubmitting = useRef(false);
+    // Set when a refresh unselects the day: "Choose ..." waits for the customer's next try
+    var quiet = useRef(false);
 
     // New slots, then unselect the chosen day if it is taken; otherwise the given change
     function refreshThen(checkedMethod, change) {
@@ -179,16 +187,26 @@
         }
         setCurrent(function (prev) {
           var taken = withoutTaken({ value: prev.value, ship: chosen }, checkedMethod);
+          quiet.current = quiet.current || !!taken;
           return taken || (change ? change(prev) : { now: nowS(), value: prev.value, notice: prev.notice });
         });
       });
     }
 
-    // A rejected order: the day may have just filled up. The error message of the checkout stays.
+    // After a rejected order the checkout shows every validation error at once, also the one added by unselecting the
+    // day. Hide that one: the notice under the tiles already gives the reason. Placing the order shows it again.
+    useEffect(function () {
+      if (errorText && quiet.current) {
+        quiet.current = false;
+        validation.hideValidationError(ERROR_ID);
+      }
+    }, [errorText]);
+
+    // A rejected order: the day may have just filled up or closed. The error message of the checkout stays.
     useEffect(function () {
       var ended = wasSubmitting.current && !submitting;
       wasSubmitting.current = submitting;
-      if (ended && failed && cfg.refresh) {
+      if (ended && failed && (cfg.refresh || dateRefused())) {
         refreshThen(methodRef.current);
       }
     }, [submitting, failed]);
@@ -295,6 +313,7 @@
             disabled: !!tile.full,
             'aria-label': tile.aria,
             onChange: function () {
+              quiet.current = false;
               setCurrent({ now: nowS(), value: tile.value, notice: '' });
             }
           }),

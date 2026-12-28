@@ -35,6 +35,12 @@ final class STDD_Checkout
      */
     const LOCK_TIMEOUT = 25;
 
+    /** Hidden input checkout.js adds after a date was refused: send the tiles even when they don't normally change. */
+    const REFRESH = 'stdd_refresh';
+
+    /** @var int Order the Store API is about to save, see saving_order(). */
+    private $saving_order = 0;
+
     /** @var bool Whether the last lock_day() call failed (timeout or database error), not a full day. */
     private $lock_failed = false;
 
@@ -124,15 +130,33 @@ final class STDD_Checkout
      * --------------------------------------------------------- */
 
     /**
-     * The order the customer is paying for again keeps its place in the limit, so it must not block its own date.
+     * The order the customer is paying for again keeps its place in the limit, so it must not block its own date. Only an
+     * order that will really be saved again is left out: after a cart change WooCommerce creates a new one and the old
+     * one stays unpaid, holding its place.
      */
     public function ignore_own_order()
     {
-        $order_id = function_exists('WC') && WC()->session ? absint(WC()->session->get('order_awaiting_payment')) : 0;
+        STDD_Schedule::ignore_order($this->saving_order ?: $this->resumable_order_id());
+    }
 
-        if ($order_id > 0) {
-            STDD_Schedule::ignore_order($order_id);
+    /** The Store API passes the very order it saves (reused or new), so there is nothing to guess. */
+    public function saving_order($order_id)
+    {
+        $this->saving_order = (int) $order_id;
+    }
+
+    /** The unpaid order of this session that the classic checkout would resume with this cart, or 0. */
+    private function resumable_order_id()
+    {
+        if (!function_exists('WC') || !WC()->session || !WC()->cart) {
+            return 0;
         }
+
+        $order_id = absint(WC()->session->get('order_awaiting_payment'));
+        $order    = $order_id ? wc_get_order($order_id) : null;
+
+        // The same test as WC_Checkout::create_order()
+        return $order && $order->has_status(['pending', 'failed']) && $order->has_cart_hash(WC()->cart->get_cart_hash()) ? $order_id : 0;
     }
 
     /**
@@ -407,8 +431,9 @@ final class STDD_Checkout
             'nowOffset' => $this->plugin->now_offset() * 1000,
             'closed'    => $this->switched_message(),
         ];
-        // checkout.js refreshes the tiles after a rejected order only with a limit, which this message marks
+        // With a limit days fill up, so checkout.js refreshes the tiles after any rejected order
         if ($schedule->max_orders() > 0) {
+            $config['refresh']     = true;
             $config['unavailable'] = $this->message('checkout_msg_unavailable');
         }
 
@@ -443,12 +468,12 @@ final class STDD_Checkout
      * Slots for a method as JSON in #stdd-checkout-data. The update_checkout fragment replaces this element,
      * checkout.js compares the method and the tiles and rebuilds them, keeping the selection if the date is still free.
      */
-    private function data_element($method, array $tiles, $count)
+    private function data_element($method, array $tiles, $count, $refused = false)
     {
-        return wp_get_inline_script_tag($this->data_json($method, $tiles, $count), self::DATA_ATTRS);
+        return wp_get_inline_script_tag($this->data_json($method, $tiles, $count, $refused), self::DATA_ATTRS);
     }
 
-    private function data_json($method, array $tiles, $count)
+    private function data_json($method, array $tiles, $count, $refused = false)
     {
         $data = [
             'method'    => (string) $method,
@@ -460,11 +485,18 @@ final class STDD_Checkout
             'empty'     => __('No delivery dates available. Please contact us.', 'ship-today-delivery-dates'),
         ];
 
-        if ($this->plugin->schedule()->max_orders() > 0) {
+        $limit = $this->plugin->schedule()->max_orders() > 0;
+        if ($limit) {
+            $data['refresh'] = true;
+        }
+        if ($refused) {
+            $data['forced'] = true;
+        }
+        if ($limit || $refused) {
             $data['unavailable'] = $this->message('checkout_msg_unavailable');
-            // The selected day has filled up: the script must not blame the shipping method for it.
+            // The selected day is gone (full, excluded, closed): the script must not blame the shipping method for it.
             $posted = $this->posted_ship_date();
-            if ('' !== $posted && $this->plugin->schedule($method)->is_full($posted)) {
+            if ('' !== $posted && ($refused ? !$this->find_slot($posted, null, $method) : $this->plugin->schedule($method)->is_full($posted))) {
                 $data['gone'] = $posted;
             }
         }
@@ -474,7 +506,11 @@ final class STDD_Checkout
 
     public function checkout_fragments($fragments)
     {
-        if (!$this->live_tiles()) {
+        // phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce verifies the checkout nonce.
+        parse_str(isset($_POST['post_data']) ? sanitize_text_field(wp_unslash($_POST['post_data'])) : '', $posted);
+        $refused = !empty($posted[self::REFRESH]);
+
+        if (!$refused && !$this->live_tiles()) {
             return $fragments;
         }
 
@@ -484,7 +520,7 @@ final class STDD_Checkout
         $schedule = $this->plugin->schedule($method);
         $now      = $schedule->now();
         $tiles    = $this->tiles($schedule, $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS), $now);
-        $fragments['#stdd-checkout-data'] = $this->data_element($method, $tiles, max(1, (int) $this->plugin->get_options()['checkout_count']));
+        $fragments['#stdd-checkout-data'] = $this->data_element($method, $tiles, max(1, (int) $this->plugin->get_options()['checkout_count']), $refused);
 
         return $fragments;
     }
@@ -626,12 +662,11 @@ final class STDD_Checkout
             $aria .= ', ' . $places;
         }
 
-        // The "not available" message is about shipping, so its {slot} is the ship date, like on the server. The large tile
-        // text in 'label' can be the delivery date. Only the order limit shows that message in the browser.
-        $extra = $schedule->max_orders() > 0 ? ['ship' => $labels['ship_short']] : [];
-
-        return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + $extra + [
+        return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + [
             'value'  => $ship->format('Y-m-d'),
+            // For the "not available" message: it is about shipping, so its {slot} is the ship date, like on the server.
+            // The large tile text in 'label' can be the delivery date.
+            'ship'   => $labels['ship_short'],
             'cutoff' => $slot['cutoff']->getTimestamp(),
             'main'   => $main,
             'sub'    => $sub,
@@ -789,7 +824,8 @@ final class STDD_Checkout
         if (!$this->lock_day($ymd)) {
             $errors->add(self::FIELD, esc_html($this->busy_message()));
         } elseif (!$this->find_slot($ymd)) {
-            $errors->add(self::FIELD, esc_html($this->unavailable_message($ymd)));
+            // Printed as data-stdd-unavailable on the notice: checkout.js then fetches the tiles again
+            $errors->add(self::FIELD, esc_html($this->unavailable_message($ymd)), ['stdd-unavailable' => '1']);
         }
     }
 
