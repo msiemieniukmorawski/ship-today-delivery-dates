@@ -14,6 +14,6 @@
 /package.json
 /package-lock.json
 .DS_Store
-# Translations come from translate.wordpress.org; the .pot stays
+# The bundled .mo (pl_PL, de_DE) ship with the plugin; a language pack from translate.wordpress.org
+# takes over from them. The .po sources stay out.
 /languages/*.po
-/languages/*.mo

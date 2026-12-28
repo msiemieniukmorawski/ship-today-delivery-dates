@@ -677,6 +677,7 @@ ship-today-delivery-dates/
 - Poprawka: przy HPOS listę zamówień dało się sortować po dacie wysyłki tylko malejąco.
 - Poprawka: przy limicie zamówień odrzucona płatność i zmiana koszyka mogły dać jedno zamówienie ponad limit.
 - Przy limicie nieopłacone zamówienie trzyma miejsce do opłacenia lub anulowania. Klient po zmianie koszyka może zobaczyć, że ostatnie miejsce zajęło jego własne zamówienie. Bez zarządzania stanami WooCommerce nie anuluje nieopłaconych zamówień samo.
+- Poprawka: polskie i niemieckie tłumaczenia są teraz w paczce wtyczki.
 - Sprawdzone z WordPress 7.2 i WooCommerce 11.4.
 
 ### 1.1.0

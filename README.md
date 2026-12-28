@@ -671,6 +671,7 @@ ship-today-delivery-dates/
 - Fixed: with HPOS, the orders list could only be sorted by ship date in descending order.
 - Fixed: with an order limit, a declined payment followed by a cart change could let a day take one order more than the limit.
 - With an order limit, an unpaid order keeps its place until it is paid or cancelled. A customer who changes the cart may find the last place taken by their own order. Without stock management WooCommerce does not cancel unpaid orders by itself.
+- Fixed: the Polish and German translations are now part of the plugin package.
 - Tested with WordPress 7.2 and WooCommerce 11.4.
 
 ### 1.1.0
