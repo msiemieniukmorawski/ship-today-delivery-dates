@@ -62,6 +62,7 @@ final class STDD_Checkout_Blocks
         }
 
         add_action('init', [$this, 'register_block'], 2);
+        add_action('enqueue_block_editor_assets', [$this, 'add_editor_data']);
         add_action('woocommerce_blocks_checkout_block_registration', [$this, 'register_integration']);
         // The module starts on init 0, usually after woocommerce_blocks_loaded
         if (did_action('woocommerce_blocks_loaded')) {
@@ -91,11 +92,6 @@ final class STDD_Checkout_Blocks
         wp_register_style('stdd-checkout', plugins_url('assets/css/checkout.css', STDD_FILE), [], STDD_VERSION);
         wp_register_script('stdd-ship-date-frontend', $url . 'frontend.js', ['wc-blocks-checkout', 'wc-settings', 'wp-element', 'wp-data'], STDD_VERSION, true);
         wp_register_script('stdd-ship-date-editor', $url . 'editor.js', ['wp-blocks', 'wp-block-editor', 'wp-element'], STDD_VERSION, true);
-        if (is_admin()) {
-            // Admin only: don't compute slots on every frontend request
-            wp_add_inline_script('stdd-ship-date-editor', 'window.stddShipDateEditor = ' . wp_json_encode($this->editor_data()) . ';', 'before');
-        }
-
         register_block_type($dir, [
             'editor_script_handles' => ['stdd-ship-date-editor'],
             'editor_style_handles'  => ['stdd-checkout'],
@@ -104,6 +100,15 @@ final class STDD_Checkout_Blocks
         register_block_type(plugin_dir_path(STDD_FILE) . 'assets/blocks/ship-date-row/', [
             'editor_script_handles' => ['stdd-ship-date-editor'],
         ]);
+    }
+
+    /**
+     * Preview data for the editor, only on screens that load it: computing slots on init would run on every admin,
+     * admin-ajax and admin-post request, before WooCommerce has registered the order types.
+     */
+    public function add_editor_data()
+    {
+        wp_add_inline_script('stdd-ship-date-editor', 'window.stddShipDateEditor = ' . wp_json_encode($this->editor_data()) . ';', 'before');
     }
 
     public function register_integration($registry)
@@ -132,8 +137,8 @@ final class STDD_Checkout_Blocks
             },
         ]);
 
-        // With an order limit the tiles of an open page go stale. The block asks for new ones with a cart update
-        // (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
+        // The tiles of an open page can go stale (a day fills up, is closed or excluded). The block asks for new ones with a
+        // cart update (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
         if (!function_exists('woocommerce_store_api_register_update_callback')) {
             return;
         }
@@ -158,7 +163,7 @@ final class STDD_Checkout_Blocks
     /** extensions.stdd of the cart, empty except right after the update above. */
     public function cart_data()
     {
-        if (!$this->fresh_tiles || $this->plugin->schedule()->max_orders() <= 0) {
+        if (!$this->fresh_tiles) {
             return [];
         }
 
@@ -203,9 +208,10 @@ final class STDD_Checkout_Blocks
             'rows'      => $rows,
         ];
 
+        $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+        // With a limit days fill up: the block refreshes after any rejected order and after a method change
         if ($schedule->max_orders() > 0) {
-            $data['refresh']     = true;
-            $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+            $data['refresh'] = true;
         }
 
         // Slots and summary rows for each method with its own hours (JS picks by the cart rate;
@@ -508,8 +514,9 @@ final class STDD_Checkout_Blocks
             throw new RouteException('stdd_ship_date_required', esc_html($this->checkout->choose_message()), 400);
         }
 
-        // A draft or unpaid order reused by the Store API must not block its own date in the order limit.
-        STDD_Schedule::ignore_order((int) $order->get_id());
+        // A draft or unpaid order reused by the Store API must not block its own date in the order limit. A new order after
+        // a cart change is another one: the old unpaid order keeps its place.
+        $this->checkout->saving_order($order->get_id());
 
         // The order is still a draft here and takes its place only as pending, so the lock stays until then
         // (STDD_Checkout::release_after_save()): the place found now cannot go to another order in between.

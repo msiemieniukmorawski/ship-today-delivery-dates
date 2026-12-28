@@ -18,6 +18,13 @@ function stdd_uninstall_site()
         delete_option($option);
     }
 
+    // "Stale button" messages of the close-today button, one transient per user
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- no API lists transients by prefix.
+    $transients = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('_transient_stdd_close_stale_') . '%'));
+    foreach ($transients as $name) {
+        delete_transient(substr($name, strlen('_transient_')));
+    }
+
     foreach (['stdd_cron_sync_holidays', 'stdd_cron_purge_cache'] as $hook) {
         wp_clear_scheduled_hook($hook);
     }

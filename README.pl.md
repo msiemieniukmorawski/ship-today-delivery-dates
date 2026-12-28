@@ -361,7 +361,11 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
 - Limit zamówień („Maksymalna liczba zamówień na dzień wysyłki”, 0 = bez limitu): dzień z taką liczbą zamówień nie dostaje terminu,
   więc znika z kafelków, widgetu i walidacji (zamówienie jest odrzucane z komunikatem o niedostępnym terminie). Wszystkie metody
   wysyłki mają jeden wspólny licznik. Zamówienia anulowane, zwrócone, nieudane i szkice nie są liczone (filtr
-  `stdd_uncounted_order_statuses`), a klient, który ponownie płaci za nieopłacone zamówienie, zachowuje swoją datę. Data ustawiona
+  `stdd_uncounted_order_statuses`), a klient, który ponownie płaci za nieopłacone zamówienie, zachowuje swoją datę, dopóki WooCommerce wznawia to zamówienie. Po zmianie
+  koszyka powstaje nowe, a stare nieopłacone trzyma miejsce, aż zostanie anulowane (ręcznie albo po czasie „Wstrzymaj zapasy”), więc
+  przy ostatnim miejscu dzień jest pełny także dla tego klienta.
+  Może przywrócić poprzedni koszyk, opłacić zamówienie z „Moje konto” albo wybrać inny dzień. Bez zarządzania stanami WooCommerce
+  nie anuluje nieopłaconych zamówień samo. Data ustawiona
   w panelu zamówienia nie jest sprawdzana z limitem. Cache stron jest czyszczony, gdy dzień się zapełni albo zwolni się w nim miejsce,
   także po przeniesieniu zamówienia z datą wysyłki do kosza, przywróceniu go albo usunięciu. Zamówienia składane w tej samej chwili
   na ten sam dzień są sprawdzane po kolei, więc razem nie przekroczą limitu; zamówienie czeka tylko na zapisanie poprzedniego,
@@ -374,6 +378,7 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
   cache stron jest czyszczony także przy każdej zmianie pokazywanej liczby.
 - Przy limicie otwarty checkout dostaje aktualne kafelki po odrzuceniu zamówienia (w blokowym także po zmianie metody
   wysyłki): wybrany dzień, który się zapełnił, przestaje być zaznaczony i klient wybiera ponownie.
+- Bez limitu kafelki odświeżają się tak samo tylko wtedy, gdy serwer odrzuci termin (zamknięty albo wykluczony w międzyczasie).
 
 **Checkout blokowy**
 
@@ -603,6 +608,7 @@ npm run env:seed           # produkt, klasyczny checkout, wysyłka PL, płatnoś
 npm run test:schedule      # tabela przypadków silnika (tests/cli-schedule-test.php)
 npm run test:close         # przycisk „Dziś już nie wysyłamy” (tests/cli-close-today-test.php)
 npm run test:rest          # pola, filtry, sortowanie i webhooki zamówień, HPOS i zapis w posts (tests/cli-rest-test.php)
+npm run test:own-order     # własne nieopłacone zamówienie i limit, odrzucone terminy (tests/cli-own-order-test.php)
 npm run test:places        # wolne miejsca i pełne dni (tests/cli-places-test.php, tests/js-places-test.js)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip bez plików deweloperskich (.distignore)
 npm run env:destroy        # usunięcie środowiska

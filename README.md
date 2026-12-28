@@ -359,7 +359,11 @@ translations, so a store in Polish or German gets the translation without any ch
 - Order limit ("Maximum orders per ship day", 0 = no limit): a day with that many orders gets no slot, so it disappears from
   the tiles, the widget and the validation (the order is rejected with the "not available" message). All shipping methods share
   one count. Cancelled, refunded, failed and draft orders are not counted (filter `stdd_uncounted_order_statuses`), and a customer
-  paying again for an unpaid order keeps their date. A date set in the order admin is not checked against the limit. The page
+  paying again for an unpaid order keeps their date as long as WooCommerce resumes that order. After a cart change it creates a
+  new order instead: the old unpaid one keeps its place until it is cancelled (by you or by WooCommerce's "Hold stock" time), so
+  on the last place the day counts as full for that customer too.
+  They can restore the previous cart, pay the order from "My account" or choose another day. Without stock management
+  WooCommerce does not cancel unpaid orders by itself. A date set in the order admin is not checked against the limit. The page
   cache is purged when a day fills up or gets a free place again, also when an order with a ship date is trashed, restored or
   deleted. Orders placed at the same moment for the same day are checked one at a time, so they cannot go over the limit together; an order
   waits only until the one before it is saved, not until it is paid, and for up to 25 seconds; after that the customer is asked
@@ -371,6 +375,7 @@ translations, so a store in Polish or German gets the translation without any ch
   purged each time the shown number changes.
 - With an order limit an open checkout gets current tiles when the order is rejected (and in the block checkout also after a
   shipping method change): a selected day that has filled up is unselected and the customer chooses again.
+- Without a limit the tiles are refreshed the same way only when the server refuses the date (closed or excluded meanwhile).
 
 **Block checkout**
 
@@ -598,6 +603,7 @@ npm run env:seed           # product, classic checkout, PL shipping, cash on del
 npm run test:schedule      # engine test table (tests/cli-schedule-test.php)
 npm run test:close         # the "No more shipping today" button (tests/cli-close-today-test.php)
 npm run test:rest          # order fields, filters, sorting and webhooks, HPOS and posts storage (tests/cli-rest-test.php)
+npm run test:own-order     # own unpaid order and the limit, refused dates (tests/cli-own-order-test.php)
 npm run test:places        # places left and full days (tests/cli-places-test.php, tests/js-places-test.js)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip from committed files, without .distignore entries
 npm run env:destroy        # remove the environment

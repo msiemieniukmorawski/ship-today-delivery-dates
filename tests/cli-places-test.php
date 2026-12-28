@@ -217,6 +217,7 @@ try {
     $fresh = $blocks->cart_data();
     $check('block: the asked response has them', [array_keys($fresh), $brief($fresh['tiles'])[0]], [['tiles', 'rows'], '03-02']);
     $set(['checkout_max_orders' => 0]);
+    $asked->setValue($blocks, false);
     ob_start();
     $checkout->print_field();
     $check('no limit: nothing added to the page', [false !== strpos((string) ob_get_clean(), 'stdd-checkout-data'), $data([]), isset($blocks->script_data()['refresh']), $blocks->cart_data()], [false, null, false, []]);
@@ -238,6 +239,7 @@ try {
     };
     $check('block: another customer sees the day as full', $mine(), '03-01 full');
     WC()->session->set('order_awaiting_payment', $own->get_id());
+    $asked->setValue($blocks, true);
     $check('block: the own unpaid order leaves the place', [$mine(), $blocks->cart_data()['tiles'][0]['status'] ?? ''], ['03-01', 'Zostało 1 miejsce']);
     WC()->session = $session;
     STDD_Schedule::ignore_order(0);
