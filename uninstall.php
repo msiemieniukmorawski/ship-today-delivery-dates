@@ -14,7 +14,7 @@ function stdd_uninstall_site()
 {
     global $wpdb;
 
-    foreach (['stdd_options', 'stdd_style', 'stdd_version', 'stdd_block_inserted', 'stdd_row_inserted', 'stdd_method_schedules'] as $option) {
+    foreach (['stdd_options', 'stdd_style', 'stdd_version', 'stdd_block_inserted', 'stdd_row_inserted', 'stdd_method_schedules', 'stdd_closed_date'] as $option) {
         delete_option($option);
     }
 

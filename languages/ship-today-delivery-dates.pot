@@ -40,8 +40,7 @@ msgid "required"
 msgstr ""
 
 #: includes/class-stdd-checkout-blocks.php:158
-#: includes/class-stdd-checkout.php:380
-#: includes/class-stdd-checkout.php:415
+#: includes/class-stdd-checkout.php:380 includes/class-stdd-checkout.php:415
 #: includes/class-stdd-checkout.php:443
 msgid "No delivery dates available. Please contact us."
 msgstr ""
@@ -86,8 +85,7 @@ msgid "ship %s"
 msgstr ""
 
 #. translators: checkout tile, order review and orders list. %s: short weekday and date, e.g. "Tue 10.11"
-#: includes/class-stdd-checkout.php:517
-#: includes/class-stdd-checkout.php:1195
+#: includes/class-stdd-checkout.php:517 includes/class-stdd-checkout.php:1195
 #, php-format
 msgctxt "short date line"
 msgid "delivery %s"
@@ -129,8 +127,7 @@ msgid "yes"
 msgstr ""
 
 #. translators: checkout error. %s: field label, e.g. "delivery date"
-#: includes/class-stdd-checkout.php:740
-#: includes/class-stdd-checkout.php:744
+#: includes/class-stdd-checkout.php:740 includes/class-stdd-checkout.php:744
 #: includes/class-stdd-checkout.php:754
 #, php-format
 msgid "Choose %s."
@@ -158,13 +155,11 @@ msgstr ""
 msgid "The {slot} date is not available for this shipping method, we selected {next_slot}."
 msgstr ""
 
-#: includes/class-stdd-checkout.php:832
-#: ship-today-delivery-dates.php:1640
+#: includes/class-stdd-checkout.php:832 ship-today-delivery-dates.php:1640
 msgid "Ship date:"
 msgstr ""
 
-#: includes/class-stdd-checkout.php:836
-#: ship-today-delivery-dates.php:1643
+#: includes/class-stdd-checkout.php:836 ship-today-delivery-dates.php:1643
 msgid "Planned delivery:"
 msgstr ""
 
@@ -208,8 +203,7 @@ msgctxt "no previous ship date"
 msgid "none"
 msgstr ""
 
-#: includes/class-stdd-checkout.php:963
-#: includes/class-stdd-checkout.php:967
+#: includes/class-stdd-checkout.php:963 includes/class-stdd-checkout.php:967
 #: ship-today-delivery-dates.php:1885
 msgctxt "column with the ship date"
 msgid "Shipping"
@@ -440,13 +434,11 @@ msgstr ""
 msgid "Every four months"
 msgstr ""
 
-#: ship-today-delivery-dates.php:441
-#: ship-today-delivery-dates.php:684
+#: ship-today-delivery-dates.php:441 ship-today-delivery-dates.php:684
 msgid "Failed to update holidays."
 msgstr ""
 
-#: ship-today-delivery-dates.php:542
-#: ship-today-delivery-dates.php:567
+#: ship-today-delivery-dates.php:542 ship-today-delivery-dates.php:567
 msgid "Settings"
 msgstr ""
 
@@ -454,13 +446,11 @@ msgstr ""
 msgid "Delivery dates"
 msgstr ""
 
-#: ship-today-delivery-dates.php:568
-#: ship-today-delivery-dates.php:974
+#: ship-today-delivery-dates.php:568 ship-today-delivery-dates.php:974
 msgid "Shipping methods"
 msgstr ""
 
-#: ship-today-delivery-dates.php:569
-#: ship-today-delivery-dates.php:1350
+#: ship-today-delivery-dates.php:569 ship-today-delivery-dates.php:1350
 msgid "Checkout"
 msgstr ""
 
@@ -468,8 +458,7 @@ msgstr ""
 msgid "Style"
 msgstr ""
 
-#: ship-today-delivery-dates.php:604
-#: ship-today-delivery-dates.php:666
+#: ship-today-delivery-dates.php:604 ship-today-delivery-dates.php:666
 msgid "Sorry, you are not allowed to do this."
 msgstr ""
 
@@ -505,8 +494,7 @@ msgstr ""
 msgid "Delivery weekdays & cutoff times"
 msgstr ""
 
-#: ship-today-delivery-dates.php:706
-#: ship-today-delivery-dates.php:1805
+#: ship-today-delivery-dates.php:706 ship-today-delivery-dates.php:1805
 #: ship-today-delivery-dates.php:1886
 msgid "Delivery"
 msgstr ""
@@ -539,8 +527,7 @@ msgstr ""
 msgid "Module"
 msgstr ""
 
-#: ship-today-delivery-dates.php:728
-#: ship-today-delivery-dates.php:1370
+#: ship-today-delivery-dates.php:728 ship-today-delivery-dates.php:1370
 msgid "Position"
 msgstr ""
 
@@ -580,13 +567,11 @@ msgstr ""
 msgid "Public holidays API"
 msgstr ""
 
-#: ship-today-delivery-dates.php:760
-#: ship-today-delivery-dates.php:828
+#: ship-today-delivery-dates.php:760 ship-today-delivery-dates.php:828
 msgid "Country ISO code"
 msgstr ""
 
-#: ship-today-delivery-dates.php:761
-#: ship-today-delivery-dates.php:829
+#: ship-today-delivery-dates.php:761 ship-today-delivery-dates.php:829
 msgid "Language ISO code"
 msgstr ""
 
@@ -642,8 +627,7 @@ msgstr ""
 msgid "Region \"%1$s\" is not a region code of %2$s (e.g. DE-BY). Only nationwide holidays are used."
 msgstr ""
 
-#: ship-today-delivery-dates.php:888
-#: ship-today-delivery-dates.php:1041
+#: ship-today-delivery-dates.php:888 ship-today-delivery-dates.php:1041
 msgid "Delivery date"
 msgstr ""
 
@@ -663,13 +647,11 @@ msgstr ""
 msgid "Order {cutoff_when}, we will ship {ship_when}. Time left: {countdown}"
 msgstr ""
 
-#: ship-today-delivery-dates.php:1025
-#: ship-today-delivery-dates.php:1234
+#: ship-today-delivery-dates.php:1025 ship-today-delivery-dates.php:1234
 msgid "Order within {countdown} and we will ship today!"
 msgstr ""
 
-#: ship-today-delivery-dates.php:1027
-#: ship-today-delivery-dates.php:1028
+#: ship-today-delivery-dates.php:1027 ship-today-delivery-dates.php:1028
 #: ship-today-delivery-dates.php:1328
 msgid "We will ship {ship_when}."
 msgstr ""
@@ -694,13 +676,11 @@ msgstr ""
 msgid "Colors"
 msgstr ""
 
-#: ship-today-delivery-dates.php:1250
-#: ship-today-delivery-dates.php:1325
+#: ship-today-delivery-dates.php:1250 ship-today-delivery-dates.php:1325
 msgid "Before cutoff"
 msgstr ""
 
-#: ship-today-delivery-dates.php:1250
-#: ship-today-delivery-dates.php:1327
+#: ship-today-delivery-dates.php:1250 ship-today-delivery-dates.php:1327
 msgid "After cutoff"
 msgstr ""
 
@@ -893,8 +873,7 @@ msgstr ""
 msgid "Public holidays are fetched from %s. Configure your country and language below."
 msgstr ""
 
-#: ship-today-delivery-dates.php:1483
-#: ship-today-delivery-dates.php:1635
+#: ship-today-delivery-dates.php:1483 ship-today-delivery-dates.php:1635
 #: ship-today-delivery-dates.php:1653
 msgid "Tokens:"
 msgstr ""
@@ -1418,8 +1397,7 @@ msgstr ""
 msgid "Order {cutoff_when}, we will deliver {delivery_when}. Time left: {countdown}"
 msgstr ""
 
-#: ship-today-delivery-dates.php:2226
-#: ship-today-delivery-dates.php:2240
+#: ship-today-delivery-dates.php:2226 ship-today-delivery-dates.php:2240
 #: ship-today-delivery-dates.php:2254
 msgid "\"Ship today\" mode."
 msgstr ""
@@ -1462,14 +1440,12 @@ msgctxt "block description"
 msgid "The ship date selected in the \"Ship date\" block, as a row in the order summary. Added below the shipping row once; you can move or remove it."
 msgstr ""
 
-#: assets/blocks/ship-date-row/block.json
-#: assets/blocks/ship-date/block.json
+#: assets/blocks/ship-date-row/block.json assets/blocks/ship-date/block.json
 msgctxt "block keyword"
 msgid "ship"
 msgstr ""
 
-#: assets/blocks/ship-date-row/block.json
-#: assets/blocks/ship-date/block.json
+#: assets/blocks/ship-date-row/block.json assets/blocks/ship-date/block.json
 msgctxt "block keyword"
 msgid "delivery"
 msgstr ""
@@ -1492,4 +1468,38 @@ msgstr ""
 #: assets/blocks/ship-date/block.json
 msgctxt "block keyword"
 msgid "date"
+msgstr ""
+
+#. translators: orders list filter, today closed with the "No more shipping today" button. %s: option text, e.g. "Shipping: Mon 09.11.2026"
+#: includes/class-stdd-checkout.php:1151
+#, php-format
+msgid "%s (closed today)"
+msgstr ""
+
+#: includes/class-stdd-close-today.php:180
+msgid "This page was out of date, so nothing was changed. Click the button again."
+msgstr ""
+
+#: includes/class-stdd-close-today.php:200
+msgid "Shipping is closed for today."
+msgstr ""
+
+#. translators: %d: number of orders
+#: includes/class-stdd-close-today.php:202
+#, php-format
+msgid "%d order is set to ship today and stays unchanged."
+msgid_plural "%d orders are set to ship today and stay unchanged."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-stdd-close-today.php:205
+msgid "Show orders for today"
+msgstr ""
+
+#: includes/class-stdd-close-today.php:214
+msgid "Reopen today"
+msgstr ""
+
+#: includes/class-stdd-close-today.php:214
+msgid "No more shipping today"
 msgstr ""
