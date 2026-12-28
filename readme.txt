@@ -39,6 +39,8 @@ Show customers how long they have to order so the parcel ships in the next slot:
 
 Functions `stdd_get_slots()`, `stdd_delivery_for_ship_date()`, `stdd_is_blocked_date()`, `stdd_is_shipping_day()`, filters for the current time, shipping days, cutoff times, slots and texts, the `stdd_is_full_day` and `stdd_uncounted_order_statuses` filters for the order limit, the `stdd_purge_cache` action and `window.StddNotice.init()` in JavaScript. The widget's JS and CSS load only on pages that contain the widget; use the `stdd_load_assets` filter to force them, e.g. for content loaded with AJAX.
 
+The WooCommerce orders REST API and the order webhooks include `stdd_ship_date` and `stdd_delivery_date`, and the orders list of the API can be filtered and sorted by ship date.
+
 **Language note**
 
 All plugin texts are translatable (English source): the admin, weekday names and their forms, "today"/"tomorrow", checkout tiles, validation messages and email rows. Polish and German translations are included. The widget texts are editable in the settings and can be translated with WPML. In the "after cutoff" and "not a shipping day" texts use `{ship_when}` (e.g. "We will ship {ship_when}.") rather than a fixed "tomorrow".
