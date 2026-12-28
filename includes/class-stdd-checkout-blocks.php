@@ -46,6 +46,9 @@ final class STDD_Checkout_Blocks
     /** @var STDD_Plugin */
     private $plugin;
 
+    /** @var bool This cart request asked for current tiles (after a rejected order or a method change). */
+    private $fresh_tiles = false;
+
     /** @var STDD_Checkout */
     private $checkout;
 
@@ -128,6 +131,38 @@ final class STDD_Checkout_Blocks
                 ];
             },
         ]);
+
+        // With an order limit the tiles of an open page go stale. The block asks for new ones with a cart update
+        // (extensionCartUpdate); only that response carries them, with nothing the checkout page does not show.
+        if (!function_exists('woocommerce_store_api_register_update_callback')) {
+            return;
+        }
+        woocommerce_store_api_register_update_callback([
+            'namespace' => self::API_NAMESPACE,
+            'callback'  => function () {
+                $this->fresh_tiles = true;
+            },
+        ]);
+        woocommerce_store_api_register_endpoint_data([
+            'endpoint'        => 'cart',
+            'namespace'       => self::API_NAMESPACE,
+            'data_callback'   => [$this, 'cart_data'],
+            'schema_callback' => function () {
+                $schema = ['description' => 'Current ship date tiles, only in the response to a cart update of this namespace', 'type' => 'array', 'context' => ['view', 'edit'], 'readonly' => true];
+
+                return ['tiles' => $schema, 'rows' => $schema, 'methods' => $schema, 'methodRows' => $schema];
+            },
+        ]);
+    }
+
+    /** extensions.stdd of the cart, empty except right after the update above. */
+    public function cart_data()
+    {
+        if (!$this->fresh_tiles || $this->plugin->schedule()->max_orders() <= 0) {
+            return [];
+        }
+
+        return array_intersect_key($this->script_data(), array_flip(['tiles', 'rows', 'methods', 'methodRows']));
     }
 
     /**
@@ -141,8 +176,14 @@ final class STDD_Checkout_Blocks
         $tiles    = [];
         $rows     = [];
 
-        foreach ($schedule->slots(40, $schedule->now(), STDD_Plugin::FRONTEND_DAYS) as $slot) {
-            $tiles[] = $this->checkout->tile_data($slot);
+        // As in the classic checkout: after a declined payment the customer's unpaid order (from their session) holds a
+        // place, which is theirs to use again.
+        $this->checkout->ignore_own_order();
+
+        $now      = $schedule->now();
+        $slots    = $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS);
+        $tiles    = $this->checkout->tiles($schedule, $slots, $now);
+        foreach ($slots as $slot) {
             $rows[$slot['ship']->format('Y-m-d')] = $this->checkout->review_lines($slot);
         }
 
@@ -162,14 +203,20 @@ final class STDD_Checkout_Blocks
             'rows'      => $rows,
         ];
 
+        if ($schedule->max_orders() > 0) {
+            $data['refresh']     = true;
+            $data['unavailable'] = $this->checkout->message('checkout_msg_unavailable');
+        }
+
         // Slots and summary rows for each method with its own hours (JS picks by the cart rate;
         // the same ship date can have another delivery date for a method).
         foreach ($this->plugin->methods_with_schedule() as $method) {
             $method_schedule = $this->plugin->schedule($method);
-            $data['methods'][$method]    = [];
+            $method_now                  = $method_schedule->now();
+            $method_slots                = $method_schedule->slots(40, $method_now, STDD_Plugin::FRONTEND_DAYS);
+            $data['methods'][$method]    = $this->checkout->tiles($method_schedule, $method_slots, $method_now);
             $data['methodRows'][$method] = [];
-            foreach ($method_schedule->slots(40, $method_schedule->now(), STDD_Plugin::FRONTEND_DAYS) as $slot) {
-                $data['methods'][$method][] = $this->checkout->tile_data($slot);
+            foreach ($method_slots as $slot) {
                 $data['methodRows'][$method][$slot['ship']->format('Y-m-d')] = $this->checkout->review_lines($slot);
             }
             $data['moved'] = $this->checkout->message('checkout_msg_method');
@@ -187,7 +234,9 @@ final class STDD_Checkout_Blocks
 
         return [
             'label'  => $data['label'],
-            'tiles'  => array_slice($data['tiles'], 0, $data['count']),
+            'tiles'  => array_slice(array_values(array_filter($data['tiles'], function ($tile) {
+                return empty($tile['full']);
+            })), 0, $data['count']),
             'accent' => $data['accent'],
             'hint'   => __('Ship date tiles. The dates are calculated at checkout. Without this block the checkout has no ship date choice.', 'ship-today-delivery-dates'),
             'row'    => $data['rows'] ? reset($data['rows']) : ['', ''],

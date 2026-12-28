@@ -11,7 +11,8 @@
         "test:schedule": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-schedule-test.php",
         "test:rest": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-rest-test.php && COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-rest-test.php posts",
         "test:sort": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-orders-sort-test.php && COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-orders-sort-test.php posts",
-        "test:close": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-close-today-test.php"
+        "test:close": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-close-today-test.php",
+        "test:places": "COMPOSE_PROJECT_NAME=wp-env-ship-today-delivery-dates wp-env run cli wp eval-file wp-content/plugins/ship-today-delivery-dates/tests/cli-places-test.php && node tests/js-places-test.js"
     },
     "devDependencies": {
         "@wordpress/env": "12.4.1"

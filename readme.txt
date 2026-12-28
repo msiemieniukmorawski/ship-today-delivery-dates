@@ -34,6 +34,7 @@ Show customers how long they have to order so the parcel ships in the next slot:
 * Stored in the order (HPOS compatible), shown on the thank-you page, in emails, in My Account and in the order admin, where the date can be changed.
 * "Shipping" column with sorting and a filter in the orders list. The filter lists the nearest ship date, the 5 dates before it and the 5 after it; dates excluded by hand stay on the list.
 * Optional limit of orders per ship day: a full day disappears from the tiles and the widget.
+* With the limit: "3 places left" on the tiles (and the `{places_left}` token in widget texts) from a number you choose, and full days optionally shown greyed out as "Fully booked".
 * Not required for local pickup.
 
 **For developers**

@@ -2,8 +2,10 @@
  * Ship Today & Delivery Dates for WooCommerce: ship date tiles in the classic checkout.
  *
  * Selecting a tile refreshes the order review. When a cutoff passes on an open page the tile goes, the next slot joins
- * and the selection moves to the nearest slot with a notice. With method schedules, a method change rebuilds the tiles
- * from the #stdd-checkout-data fragment. The server has the final say when the order is placed.
+ * and the selection moves to the nearest slot with a notice. With method schedules or an order limit the
+ * #stdd-checkout-data fragment brings new tiles: after a method change, or after a rejected order, when a day has filled
+ * up. A selected day that is no longer free is unselected, the customer chooses again. The server has the final say when the order is placed. Full days (tile.full)
+ * are disabled tiles between the free ones.
  */
 (function ($) {
   'use strict';
@@ -12,12 +14,49 @@
     return Math.floor((Date.now() + (cfg.nowOffset || 0)) / 1000);
   }
 
+  /** The first cfg.count free tiles whose cutoff has not passed. */
+  function freeTiles(cfg, now) {
+    return (cfg.tiles || []).filter(function (tile) { return !tile.full && tile.cutoff > now; }).slice(0, cfg.count);
+  }
+
+  /** Full days shown with them: the ones before the last free tile, like STDD_Checkout::visible_tiles(). */
+  function fullTiles(cfg, now) {
+    var free = freeTiles(cfg, now);
+    var last = free.length ? free[free.length - 1].value : '';
+    return (cfg.tiles || []).filter(function (tile) { return tile.full && tile.cutoff > now && tile.value < last; });
+  }
+
+  /** Adds and removes full days, without touching the ones already in place. */
+  function syncFull($tiles, cfg, now) {
+    var wanted = fullTiles(cfg, now);
+    var values = wanted.map(function (tile) { return tile.value; });
+
+    $tiles.children('.stdd-tile--full').each(function () {
+      var value = $(this).find('.stdd-tile__input').val();
+      if (values.indexOf(value) === -1) {
+        $(this).remove();
+      }
+    });
+    wanted.forEach(function (tile) {
+      var $all = $tiles.children('.stdd-tile');
+      var has = $all.filter(function () { return $(this).find('.stdd-tile__input').val() === tile.value; }).length;
+      if (has) return;
+      var $next = $all.filter(function () { return $(this).find('.stdd-tile__input').val() > tile.value; }).first();
+      if ($next.length) {
+        $next.before(buildTile(tile));
+      } else {
+        $tiles.append(buildTile(tile));
+      }
+    });
+  }
+
   function buildTile(tile) {
     var label = document.createElement('label');
     var input = document.createElement('input');
     var main = document.createElement('span');
 
-    label.className = 'stdd-tile';
+    label.className = tile.full ? 'stdd-tile stdd-tile--full' : 'stdd-tile';
+    input.disabled = !!tile.full;
     input.type = 'radio';
     input.className = 'stdd-tile__input';
     input.name = 'stdd_ship_date';
@@ -36,6 +75,13 @@
       sub.textContent = tile.sub;
       label.appendChild(sub);
     }
+    // "3 places left" or "Fully booked"
+    if (tile.status) {
+      var status = document.createElement('span');
+      status.className = 'stdd-tile__status';
+      status.textContent = tile.status;
+      label.appendChild(status);
+    }
 
     return label;
   }
@@ -52,6 +98,12 @@
     return tile ? (tile.label || tile.main) : value;
   }
 
+  /** {slot} of the "not available" message: the ship date, as in the message from the server. */
+  function slotShip(cfg, value) {
+    var tile = (cfg.tiles || []).filter(function (t) { return t.value === value; })[0];
+    return tile ? (tile.ship || tile.label || tile.main) : value;
+  }
+
   function showNotice($fs, text) {
     $fs.find('.stdd-checkout__notice').text(text).prop('hidden', !text);
   }
@@ -66,21 +118,81 @@
     }
   }
 
-  function applyMethod($fs, cfg) {
-    var prev = $fs.data('stnCfg');
-    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+  /** What the tiles show, to notice new data from the server. */
+  function signature(cfg) {
+    return JSON.stringify((cfg.tiles || []).map(function (t) {
+      return [t.value, !!t.full, t.main, t.sub, t.status, t.aria];
+    }));
+  }
+
+  /** Rebuilds the tiles from the data and returns the free ones. */
+  function render($fs, cfg) {
     var $tiles = $fs.find('.stdd-checkout__tiles');
     var now = nowS(cfg);
-    var open = (cfg.tiles || []).filter(function (tile) { return tile.cutoff > now; }).slice(0, cfg.count);
+    var open = freeTiles(cfg, now);
 
     $fs.data('stnCfg', cfg);
     $tiles.empty();
     open.forEach(function (tile) {
       $tiles.append(buildTile(tile));
     });
+    syncFull($tiles, cfg, now);
+
+    return open;
+  }
+
+  function check($fs, value) {
+    $fs.find('.stdd-tile__input').filter(function () { return this.value === value; }).prop('checked', true);
+  }
+
+  function sayUnavailable($fs, cfg, label) {
+    showNotice($fs, (cfg.unavailable || '').split('{slot}').join(label));
+  }
+
+  /** With an order limit (only then the data has this message) days fill up under an open page. */
+  function limited(cfg) {
+    return !!(cfg && cfg.unavailable);
+  }
+
+  /** Same method, new data: days filled up or freed, numbers of places changed. */
+  function applyTiles($fs, cfg) {
+    var prev = $fs.data('stnCfg');
+    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+    var open = render($fs, cfg);
 
     if (!open.length) {
       showNotice($fs, cfg.empty || '');
+    } else if (prevValue) {
+      var old = (prev.tiles || []).filter(function (t) { return t.value === prevValue; })[0];
+      if (open.some(function (t) { return t.value === prevValue; })) {
+        check($fs, prevValue);
+      } else if (old && old.cutoff <= nowS(cfg)) {
+        // Its cutoff has passed: the same as on a page that was just waiting
+        check($fs, open[0].value);
+        showNotice($fs, cfg.closed.split('{slot}').join(slotLabel(prev, prevValue)).split('{next_slot}').join(open[0].label || open[0].main));
+        $(document.body).trigger('update_checkout');
+      } else {
+        sayUnavailable($fs, cfg, slotShip(prev, prevValue));
+      }
+    }
+    syncChecked($fs);
+  }
+
+  function applyMethod($fs, cfg) {
+    var prev = $fs.data('stnCfg');
+    var prevValue = $fs.find('.stdd-tile__input:checked').val();
+    var $tiles = $fs.find('.stdd-checkout__tiles');
+    var open = render($fs, cfg);
+
+    if (!open.length) {
+      showNotice($fs, cfg.empty || '');
+      return;
+    }
+
+    // The day filled up: not the method's fault, and the customer chooses again
+    if (prevValue && cfg.gone === prevValue) {
+      sayUnavailable($fs, cfg, slotShip(prev || cfg, prevValue));
+      syncChecked($fs);
       return;
     }
 
@@ -95,7 +207,7 @@
         $(document.body).trigger('update_checkout');
       }
     } else if (prevValue) {
-      $tiles.find('.stdd-tile__input').first().prop('checked', true);
+      $tiles.find('.stdd-tile__input:enabled').first().prop('checked', true);
       showNotice($fs, (cfg.moved || '')
         .split('{slot}').join(prevLabel)
         .split('{next_slot}').join(open[0].label || open[0].main));
@@ -125,14 +237,15 @@
     }).get();
 
     (cfg.tiles || []).forEach(function (tile) {
-      if ($tiles.children('.stdd-tile').length < cfg.count && tile.cutoff > now && present.indexOf(tile.value) === -1) {
+      if (!tile.full && $tiles.children('.stdd-tile:not(.stdd-tile--full)').length < cfg.count && tile.cutoff > now && present.indexOf(tile.value) === -1) {
         $tiles.append(buildTile(tile));
         present.push(tile.value);
       }
     });
+    syncFull($tiles, cfg, now);
 
     if (closedValue !== null) {
-      var $first = $tiles.find('.stdd-tile__input').first();
+      var $first = $tiles.find('.stdd-tile__input:enabled').first();
       if ($first.length) {
         $first.prop('checked', true);
         showNotice($fs, cfg.closed
@@ -156,6 +269,8 @@
         // Another shipping method means other slots
         if ((cfg.method || '') !== (($fs.data('stnCfg') || {}).method || '')) {
           applyMethod($fs, cfg);
+        } else if (limited(cfg) && signature(cfg) !== signature($fs.data('stnCfg'))) {
+          applyTiles($fs, cfg);
         }
         return;
       }
@@ -178,4 +293,11 @@
 
   $(init);
   $(document.body).on('updated_checkout', init);
+  // A rejected order may mean a day has just filled up: fetch the tiles again. The error message stays.
+  $(document.body).on('checkout_error', function () {
+    var live = $('.stdd-checkout[data-stdd-checkout]').filter(function () { return limited($(this).data('stnCfg')); });
+    if (live.length) {
+      $(document.body).trigger('update_checkout');
+    }
+  });
 })(jQuery);

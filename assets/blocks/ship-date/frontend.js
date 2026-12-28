@@ -7,6 +7,8 @@
  * The date goes to the Store API with setExtensionData, together with 'rendered' (the block was visible). The server has
  * the final say, see STDD_Checkout_Blocks::validate_and_save(). Slots follow the cart rate (cfg.methods["method:instance"],
  * otherwise cfg.tiles).
+ * With an order limit (cfg.refresh) new slots come with a cart update after a rejected order or a method change; a
+ * selected day that is no longer free is unselected.
  * No build step, so wp.element.createElement instead of JSX.
  */
 (function (wc, wp) {
@@ -52,11 +54,20 @@
     return (cfg.methods && cfg.methods[method]) || cfg.tiles;
   }
 
-  /** First cfg.count slots whose cutoff has not passed. */
+  /** First cfg.count free slots whose cutoff has not passed. */
   function openTiles(now, method) {
     return tilesFor(method).filter(function (tile) {
-      return tile.cutoff > now;
+      return !tile.full && tile.cutoff > now;
     }).slice(0, cfg.count);
+  }
+
+  /** The open slots with the full days (disabled) before the last of them, like STDD_Checkout::visible_tiles(). */
+  function shownTiles(now, method) {
+    var open = openTiles(now, method);
+    var last = open.length ? open[open.length - 1].value : '';
+    return tilesFor(method).filter(function (tile) {
+      return tile.cutoff > now && (tile.full ? tile.value < last : tile.value <= last);
+    });
   }
 
   /** Shipping method selected in the cart (first package): "method_id:instance_id" or ''. */
@@ -68,6 +79,59 @@
 
   function label(tile) {
     return tile.label || tile.main;
+  }
+
+  /** {slot} of the "not available" message: the ship date, as in the message from the server. */
+  function shipLabel(tile) {
+    return tile.ship || label(tile);
+  }
+
+  /** Current slots from the server into cfg. Resolves also when there is nothing to fetch or the request fails. */
+  function refreshSlots() {
+    if (!cfg.refresh) {
+      return Promise.resolve();
+    }
+    return wc.blocksCheckout.extensionCartUpdate({ namespace: 'stdd', data: {} }).then(function (cart) {
+      var data = cart && cart.extensions && cart.extensions.stdd;
+      if (data && data.tiles) {
+        Object.keys(data).forEach(function (key) {
+          cfg[key] = data[key];
+        });
+      }
+    }, function () {});
+  }
+
+  function findTile(method, value) {
+    return tilesFor(method).filter(function (tile) { return tile.value === value; })[0];
+  }
+
+  /**
+   * No free day left: the block says so, and the checkout's banner about the rejected day would be a second message
+   * about the same thing.
+   */
+  function dropUnavailableBanner(chosen) {
+    var text = (cfg.unavailable || '').split('{slot}').join(chosen);
+    var decoder = document.createElement('textarea');
+    // WooCommerce puts the error of a rejected order in the cart context, others in the checkout one
+    ['wc/cart', 'wc/checkout'].forEach(function (context) {
+      (wp.data.select('core/notices').getNotices(context) || []).forEach(function (notice) {
+        decoder.innerHTML = notice.content;
+        if (decoder.value === text) {
+          wp.data.dispatch('core/notices').removeNotice(notice.id, context);
+        }
+      });
+    });
+  }
+
+  /** The state with a day that is no longer free unselected, or null when the selected day is still fine. */
+  function withoutTaken(prev, method) {
+    var now = nowS();
+    var tile = prev.value ? findTile(method, prev.value) : null;
+    // A passed cutoff is the timer's business.
+    if (!prev.value || (tile && (!tile.full || tile.cutoff <= now))) {
+      return null;
+    }
+    return { now: now, value: '', notice: (cfg.unavailable || '').split('{slot}').join(prev.ship || prev.value) };
   }
 
   function ShipDate(props) {
@@ -90,6 +154,44 @@
     var current = state[0];
     var setCurrent = state[1];
     var tiles = openTiles(current.now, method);
+    // The ship date of the selected day, kept for a message after it has gone from the data
+    var selected = current.value ? findTile(method, current.value) : null;
+    var shipRef = useRef('');
+    shipRef.current = selected ? shipLabel(selected) : shipRef.current;
+    var fetching = useRef(false);
+    var submitting = useSelect(function (select) {
+      var checkout = select('wc/store/checkout');
+      return checkout.isBeforeProcessing() || checkout.isProcessing() || checkout.isAfterProcessing();
+    }, []);
+    var failed = useSelect(function (select) {
+      return select('wc/store/checkout').hasError();
+    }, []);
+    var wasSubmitting = useRef(false);
+
+    // New slots, then unselect the chosen day if it is taken; otherwise the given change
+    function refreshThen(checkedMethod, change) {
+      var chosen = shipRef.current;
+      fetching.current = true;
+      refreshSlots().then(function () {
+        fetching.current = false;
+        if (chosen && !openTiles(nowS(), methodRef.current).length) {
+          dropUnavailableBanner(chosen);
+        }
+        setCurrent(function (prev) {
+          var taken = withoutTaken({ value: prev.value, ship: chosen }, checkedMethod);
+          return taken || (change ? change(prev) : { now: nowS(), value: prev.value, notice: prev.notice });
+        });
+      });
+    }
+
+    // A rejected order: the day may have just filled up. The error message of the checkout stays.
+    useEffect(function () {
+      var ended = wasSubmitting.current && !submitting;
+      wasSubmitting.current = submitting;
+      if (ended && failed && cfg.refresh) {
+        refreshThen(methodRef.current);
+      }
+    }, [submitting, failed]);
 
     // Shipping method change: keep the selection if possible, otherwise move to the nearest slot with a notice
     useEffect(function () {
@@ -98,13 +200,13 @@
       if (prevMethod === method) {
         return;
       }
-      setCurrent(function (prev) {
+      var move = function (prev) {
         var now = nowS();
         var open = openTiles(now, method);
         if (!prev.value) {
           return prev;
         }
-        var old = tilesFor(prevMethod).filter(function (tile) { return tile.value === prev.value; })[0];
+        var old = findTile(prevMethod, prev.value);
         // Same visible slot first (e.g. same delivery date from another ship date), then same ship date: no notice
         var same = (old && open.filter(function (tile) { return label(tile) === label(old); })[0]) ||
           open.filter(function (tile) { return tile.value === prev.value; })[0];
@@ -118,11 +220,20 @@
             ? cfg.moved.split('{slot}').join(label(old)).split('{next_slot}').join(label(open[0]))
             : ''
         };
-      });
+      };
+      if (cfg.refresh) {
+        // Taken for the previous method means full, not "not for this method"
+        refreshThen(prevMethod, move);
+      } else {
+        setCurrent(move);
+      }
     }, [method]);
 
     useEffect(function () {
       var timer = setInterval(function () {
+        if (fetching.current) {
+          return;
+        }
         setCurrent(function (prev) {
           var now = nowS();
           var open = openTiles(now, methodRef.current);
@@ -172,22 +283,24 @@
       el('legend', { className: 'stdd-checkout__legend' },
         cfg.label, ' ', el('abbr', { className: 'required', title: cfg.required }, '*')
       ),
-      el('div', { className: 'stdd-checkout__tiles' }, tiles.map(function (tile) {
-        var checked = tile.value === current.value;
-        return el('label', { key: tile.value, className: 'stdd-tile' + (checked ? ' is-checked' : '') },
+      el('div', { className: 'stdd-checkout__tiles' }, shownTiles(current.now, method).map(function (tile) {
+        var checked = !tile.full && tile.value === current.value;
+        return el('label', { key: tile.value, className: 'stdd-tile' + (tile.full ? ' stdd-tile--full' : '') + (checked ? ' is-checked' : '') },
           el('input', {
             type: 'radio',
             className: 'stdd-tile__input',
             name: 'stdd_ship_date',
             value: tile.value,
             checked: checked,
+            disabled: !!tile.full,
             'aria-label': tile.aria,
             onChange: function () {
               setCurrent({ now: nowS(), value: tile.value, notice: '' });
             }
           }),
           el('span', { className: 'stdd-tile__main' }, tile.main),
-          tile.sub ? el('span', { className: 'stdd-tile__sub' }, tile.sub) : null
+          tile.sub ? el('span', { className: 'stdd-tile__sub' }, tile.sub) : null,
+          tile.status ? el('span', { className: 'stdd-tile__status' }, tile.status) : null
         );
       })),
       current.notice ? el('p', { className: 'stdd-checkout__notice', role: 'status', 'aria-live': 'polite' }, current.notice) : null,

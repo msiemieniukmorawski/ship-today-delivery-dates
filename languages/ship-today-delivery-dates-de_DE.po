@@ -1503,3 +1503,35 @@ msgstr "%s (heute geschlossen)"
 #: includes/class-stdd-close-today.php:180
 msgid "This page was out of date, so nothing was changed. Click the button again."
 msgstr "Diese Seite war veraltet, daher wurde nichts geändert. Klicke erneut auf die Schaltfläche."
+
+#: includes/class-stdd-checkout.php:618
+msgid "Fully booked"
+msgstr "Ausgebucht"
+
+#. translators: %d: free places on a ship day before it reaches the order limit
+#: includes/class-stdd-schedule.php:488
+#, php-format
+msgid "%d place left"
+msgid_plural "%d places left"
+msgstr[0] "Noch %d Platz frei"
+msgstr[1] "Noch %d Plätze frei"
+
+#: ship-today-delivery-dates.php:1614
+msgid "Show the number of free places from:"
+msgstr "Zahl der freien Plätze anzeigen ab:"
+
+#: ship-today-delivery-dates.php:1617
+msgid "(0 = never)"
+msgstr "(0 = nie)"
+
+#: ship-today-delivery-dates.php:1623
+msgid "Show full days as unavailable"
+msgstr "Volle Tage als nicht verfügbar anzeigen"
+
+#: ship-today-delivery-dates.php:1626
+msgid "A full day stays on the checkout tiles, greyed out and marked \"Fully booked\". The widget still skips it."
+msgstr "Ein voller Tag bleibt ausgegraut und als „Ausgebucht“ markiert auf den Kacheln. Das Widget überspringt ihn weiterhin."
+
+#: ship-today-delivery-dates.php:1619
+msgid "A tile gets a line such as \"3 places left\" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0."
+msgstr "Eine Kachel erhält eine Zeile wie „Noch 3 Plätze frei“, wenn höchstens so viele Plätze frei sind; ein Wert in Höhe des Limits oder darüber zeigt sie immer. Widget-Texte können {places_left} verwenden; es ist oft leer, setze es daher als eigenen Satz ans Ende eines Textes. Benötigt ein Limit über 0."

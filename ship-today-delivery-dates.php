@@ -67,6 +67,8 @@ final class STDD_Plugin
         'checkout_enabled',
         'checkout_count',
         'checkout_max_orders',
+        'checkout_places_threshold',
+        'checkout_show_full',
         'checkout_preselect',
         'checkout_label',
         'checkout_primary',
@@ -97,6 +99,9 @@ final class STDD_Plugin
         'test_mode',
         'wpml_strings',
     ];
+
+    /** Set when a rendered widget used {places_left}: only then a changed number needs a cache purge. */
+    const PLACES_TOKEN_KEY = 'stdd_places_token';
 
     /** Days of slots sent to the page. Must cover how long a page can stay in cache. */
     const FRONTEND_DAYS = 42;
@@ -432,6 +437,8 @@ final class STDD_Plugin
     public function on_options_updated($old, $new)
     {
         $this->schedule = null;
+        // The cache is purged below, the next render says again whether the token is in use.
+        delete_option(self::PLACES_TOKEN_KEY);
         // Merged with defaults: a write from code may not contain the toggle keys.
         $new_toggles = $this->get_options();
 
@@ -893,6 +900,8 @@ final class STDD_Plugin
         $options['checkout_enabled']   = !empty($input['checkout_enabled']);
         $options['checkout_count']     = max(1, min(12, (int) ($input['checkout_count'] ?? 6)));
         $options['checkout_max_orders'] = max(0, (int) ($input['checkout_max_orders'] ?? 0));
+        $options['checkout_places_threshold'] = max(0, (int) ($input['checkout_places_threshold'] ?? 0));
+        $options['checkout_show_full'] = !empty($input['checkout_show_full']);
         $options['checkout_preselect'] = !empty($input['checkout_preselect']);
         $options['checkout_label']     = sanitize_text_field($input['checkout_label'] ?? '') ?: __('Delivery date', 'ship-today-delivery-dates');
         $options['checkout_primary']   = in_array($input['checkout_primary'] ?? '', ['delivery', 'ship'], true) ? $input['checkout_primary'] : 'delivery';
@@ -1046,6 +1055,8 @@ final class STDD_Plugin
             'checkout_enabled' => false,
             'checkout_count' => 6,
             'checkout_max_orders' => 0, // orders per ship day, 0 = no limit
+            'checkout_places_threshold' => 0, // show the free places from this number down, 0 = never
+            'checkout_show_full' => false, // full days stay on the checkout tiles as unavailable
             'checkout_preselect' => true,
             'checkout_label' => __('Delivery date', 'ship-today-delivery-dates'),
             'checkout_primary' => 'delivery', // large text on the tile: 'delivery' or 'ship'
@@ -1609,6 +1620,21 @@ final class STDD_Plugin
             <span class="description"><?php esc_html_e('(0 = no limit)', 'ship-today-delivery-dates'); ?></span>
         </p>
         <p class="description"><?php esc_html_e('A day that reaches the limit disappears from the checkout tiles and the widget moves on to the next date. Cancelled, refunded and failed orders are not counted. A date set by hand in the order edit screen is not checked against the limit.', 'ship-today-delivery-dates'); ?></p>
+        <p>
+            <label>
+                <?php esc_html_e('Show the number of free places from:', 'ship-today-delivery-dates'); ?>
+                <input type="number" min="0" step="1" name="<?php echo esc_attr(self::OPTION_KEY); ?>[checkout_places_threshold]" value="<?php echo esc_attr((int) $o['checkout_places_threshold']); ?>" style="width:80px" />
+            </label>
+            <span class="description"><?php esc_html_e('(0 = never)', 'ship-today-delivery-dates'); ?></span>
+        </p>
+        <p class="description"><?php esc_html_e('A tile gets a line such as "3 places left" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0.', 'ship-today-delivery-dates'); ?></p>
+        <p>
+            <label>
+                <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[checkout_show_full]" value="1" <?php checked(!empty($o['checkout_show_full'])); ?> />
+                <?php esc_html_e('Show full days as unavailable', 'ship-today-delivery-dates'); ?>
+            </label>
+        </p>
+        <p class="description"><?php esc_html_e('A full day stays on the checkout tiles, greyed out and marked "Fully booked". The widget still skips it.', 'ship-today-delivery-dates'); ?></p>
         <?php
     }
 
@@ -2633,6 +2659,11 @@ final class STDD_Plugin
         }
         foreach ($templates as $state => $template) {
             $templates[$state] = (string) apply_filters('stdd_text', $template, $state, $mode, $schedule->method());
+        }
+
+        // This page may be cached with a number of free places in it.
+        if ($schedule->places_threshold() > 0 && false !== strpos(implode('', $templates), '{places_left}') && !get_option(self::PLACES_TOKEN_KEY)) {
+            update_option(self::PLACES_TOKEN_KEY, 1);
         }
 
         return [

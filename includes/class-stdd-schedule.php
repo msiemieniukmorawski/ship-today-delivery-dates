@@ -8,7 +8,8 @@
  *   closed with the button (STDD_Close_Today),
  * - cutoff: the time set for that weekday, moved N days back (0 = same day),
  * - delivery: the Nth delivery day after shipping, skipping no-delivery days and holidays (0 = no date),
- * - full day: with an order limit set, a ship day that already has that many orders gets no slot.
+ * - full day: with an order limit set, a ship day that already has that many orders gets no slot (full_slots() lists them
+ *   for the checkout tiles that show them as unavailable).
  *
  * A method schedule is the same options with overridden days, cutoffs, offsets and optionally delivery days,
  * see STDD_Plugin::schedule($method). Holidays, excluded dates, extra shipping dates and no-delivery days are shared.
@@ -355,7 +356,10 @@ final class STDD_Schedule
         $ship     = $slot['ship'];
         $delivery = $slot['delivery'];
 
-        return [
+        // Only when there is something to say, so the page data stays as it was without the threshold.
+        $places = $this->places_left_text($ship->format('Y-m-d'));
+
+        return ('' === $places ? [] : ['places_left' => $places]) + [
             'cutoff'        => $cutoff->getTimestamp(),
             'cutoff_ymd'    => $cutoff->format('Y-m-d'),
             'cutoff_time'   => $cutoff->format('H:i'),
@@ -423,6 +427,7 @@ final class STDD_Schedule
             '{delivery_when}' => $labels['delivery_ymd'] ? $when($labels['delivery_ymd'], $delivery_day) : '',
             '{delivery_day}'  => $delivery_day,
             '{delivery_date}' => $labels['delivery_date'],
+            '{places_left}'   => $labels['places_left'] ?? '',
         ];
         // Short forms from the checkout tiles, only when the caller passes them (the widget doesn't)
         foreach (['ship_short', 'delivery_short'] as $key) {
@@ -460,6 +465,56 @@ final class STDD_Schedule
         $count = self::order_count($ymd);
 
         return (bool) apply_filters('stdd_is_full_day', $count >= $max, $ymd, $count, $max, $this->method);
+    }
+
+    /** From how many free places on the customer is told about them, 0 = never (also without a limit). */
+    public function places_threshold(): int
+    {
+        return $this->max_orders() > 0 ? max(0, (int) ($this->options['checkout_places_threshold'] ?? 0)) : 0;
+    }
+
+    /** The number to show for this many free places, null when nothing is shown. */
+    public static function visible_places(int $left, int $threshold): ?int
+    {
+        return $left > 0 && $left <= $threshold ? $left : null;
+    }
+
+    /** "3 places left" for a ship day, '' when nothing is shown. The same count as is_full(). */
+    public function places_left_text(string $ymd): string
+    {
+        $threshold = $this->places_threshold();
+        $left      = $threshold > 0 ? self::visible_places($this->max_orders() - self::order_count($ymd), $threshold) : null;
+
+        /* translators: %d: free places on a ship day before it reaches the order limit */
+        return null === $left ? '' : sprintf(_n('%d place left', '%d places left', $left, 'ship-today-delivery-dates'), $left);
+    }
+
+    /**
+     * Full ship days before a given date whose cutoff has not passed, as slots. Empty unless the shop shows full days.
+     *
+     * @return array<int,array{cutoff:DateTimeImmutable,ship:DateTimeImmutable,delivery:?DateTimeImmutable}>
+     */
+    public function full_slots(string $before, ?DateTimeImmutable $now = null): array
+    {
+        if (empty($this->options['checkout_show_full']) || $this->max_orders() <= 0) {
+            return [];
+        }
+
+        $now   = $now ? $now->setTimezone($this->tz) : $this->now();
+        $today = $now->setTime(0, 0);
+        $slots = [];
+
+        for ($i = 0, $day = $today; $i <= self::MAX_SEARCH_DAYS && $day->format('Y-m-d') < $before; $day = $today->modify('+' . (++$i) . ' days')) {
+            if (!$this->is_shipping_day($day)) {
+                continue;
+            }
+            $cutoff = $this->cutoff_for($day);
+            if ($cutoff > $now && $this->is_full($day->format('Y-m-d'))) {
+                $slots[] = ['cutoff' => $cutoff, 'ship' => $day, 'delivery' => $this->delivery_for($day)];
+            }
+        }
+
+        return $slots;
     }
 
     /**

@@ -1503,3 +1503,35 @@ msgstr ""
 #: includes/class-stdd-close-today.php:214
 msgid "No more shipping today"
 msgstr ""
+
+#: includes/class-stdd-checkout.php:618
+msgid "Fully booked"
+msgstr ""
+
+#. translators: %d: free places on a ship day before it reaches the order limit
+#: includes/class-stdd-schedule.php:488
+#, php-format
+msgid "%d place left"
+msgid_plural "%d places left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ship-today-delivery-dates.php:1614
+msgid "Show the number of free places from:"
+msgstr ""
+
+#: ship-today-delivery-dates.php:1617
+msgid "(0 = never)"
+msgstr ""
+
+#: ship-today-delivery-dates.php:1619
+msgid "A tile gets a line such as \"3 places left\" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0."
+msgstr ""
+
+#: ship-today-delivery-dates.php:1623
+msgid "Show full days as unavailable"
+msgstr ""
+
+#: ship-today-delivery-dates.php:1626
+msgid "A full day stays on the checkout tiles, greyed out and marked \"Fully booked\". The widget still skips it."
+msgstr ""

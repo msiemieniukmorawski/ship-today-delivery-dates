@@ -1,0 +1,20 @@
+[
+  {
+    "label": "token with a number",
+    "text": "{ship_date} {places_left}.",
+    "places": "Zostały 2 miejsca",
+    "expected": "01.03 Zostały 2 miejsca."
+  },
+  {
+    "label": "token without a number is empty",
+    "text": "{ship_date} [{places_left}]",
+    "places": null,
+    "expected": "01.03 []"
+  },
+  {
+    "label": "token twice",
+    "text": "{places_left} / {places_left}",
+    "places": "Zostało 1 miejsce",
+    "expected": "Zostało 1 miejsce / Zostało 1 miejsce"
+  }
+]
