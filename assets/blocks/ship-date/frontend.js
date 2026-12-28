@@ -105,6 +105,24 @@
     return tilesFor(method).filter(function (tile) { return tile.value === value; })[0];
   }
 
+  /**
+   * No free day left: the block says so, and the checkout's banner about the rejected day would be a second message
+   * about the same thing.
+   */
+  function dropUnavailableBanner(chosen) {
+    var text = (cfg.unavailable || '').split('{slot}').join(chosen);
+    var decoder = document.createElement('textarea');
+    // WooCommerce puts the error of a rejected order in the cart context, others in the checkout one
+    ['wc/cart', 'wc/checkout'].forEach(function (context) {
+      (wp.data.select('core/notices').getNotices(context) || []).forEach(function (notice) {
+        decoder.innerHTML = notice.content;
+        if (decoder.value === text) {
+          wp.data.dispatch('core/notices').removeNotice(notice.id, context);
+        }
+      });
+    });
+  }
+
   /** The state with a day that is no longer free unselected, or null when the selected day is still fine. */
   function withoutTaken(prev, method) {
     var now = nowS();
@@ -156,6 +174,9 @@
       fetching.current = true;
       refreshSlots().then(function () {
         fetching.current = false;
+        if (chosen && !openTiles(nowS(), methodRef.current).length) {
+          dropUnavailableBanner(chosen);
+        }
         setCurrent(function (prev) {
           var taken = withoutTaken({ value: prev.value, ship: chosen }, checkedMethod);
           return taken || (change ? change(prev) : { now: nowS(), value: prev.value, notice: prev.notice });

@@ -176,6 +176,10 @@ final class STDD_Checkout_Blocks
         $tiles    = [];
         $rows     = [];
 
+        // As in the classic checkout: after a declined payment the customer's unpaid order (from their session) holds a
+        // place, which is theirs to use again.
+        $this->checkout->ignore_own_order();
+
         $now      = $schedule->now();
         $slots    = $schedule->slots(40, $now, STDD_Plugin::FRONTEND_DAYS);
         $tiles    = $this->checkout->tiles($schedule, $slots, $now);

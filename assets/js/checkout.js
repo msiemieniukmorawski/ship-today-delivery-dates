@@ -149,6 +149,11 @@
     showNotice($fs, (cfg.unavailable || '').split('{slot}').join(label));
   }
 
+  /** With an order limit (only then the data has this message) days fill up under an open page. */
+  function limited(cfg) {
+    return !!(cfg && cfg.unavailable);
+  }
+
   /** Same method, new data: days filled up or freed, numbers of places changed. */
   function applyTiles($fs, cfg) {
     var prev = $fs.data('stnCfg');
@@ -264,7 +269,7 @@
         // Another shipping method means other slots
         if ((cfg.method || '') !== (($fs.data('stnCfg') || {}).method || '')) {
           applyMethod($fs, cfg);
-        } else if (signature(cfg) !== signature($fs.data('stnCfg'))) {
+        } else if (limited(cfg) && signature(cfg) !== signature($fs.data('stnCfg'))) {
           applyTiles($fs, cfg);
         }
         return;
@@ -290,7 +295,8 @@
   $(document.body).on('updated_checkout', init);
   // A rejected order may mean a day has just filled up: fetch the tiles again. The error message stays.
   $(document.body).on('checkout_error', function () {
-    if ($('.stdd-checkout__data').length) {
+    var live = $('.stdd-checkout[data-stdd-checkout]').filter(function () { return limited($(this).data('stnCfg')); });
+    if (live.length) {
       $(document.body).trigger('update_checkout');
     }
   });

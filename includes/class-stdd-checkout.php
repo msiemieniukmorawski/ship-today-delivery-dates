@@ -126,7 +126,7 @@ final class STDD_Checkout
     /**
      * The order the customer is paying for again keeps its place in the limit, so it must not block its own date.
      */
-    private function ignore_own_order()
+    public function ignore_own_order()
     {
         $order_id = function_exists('WC') && WC()->session ? absint(WC()->session->get('order_awaiting_payment')) : 0;
 
@@ -407,6 +407,10 @@ final class STDD_Checkout
             'nowOffset' => $this->plugin->now_offset() * 1000,
             'closed'    => $this->switched_message(),
         ];
+        // checkout.js refreshes the tiles after a rejected order only with a limit, which this message marks
+        if ($schedule->max_orders() > 0) {
+            $config['unavailable'] = $this->message('checkout_msg_unavailable');
+        }
 
         $style = '' !== $o['checkout_accent'] ? ' style="--stdd-accent:' . esc_attr($o['checkout_accent']) . '"' : '';
 

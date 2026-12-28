@@ -223,6 +223,49 @@ try {
     $set(['checkout_max_orders' => 2, 'checkout_show_full' => true]);
     $remove();
 
+    // A declined payment leaves the customer's order unpaid: their own tiles don't count it, other customers' do
+    $session = WC()->session;
+    WC()->session = new WC_Session_Handler();
+    $set(['checkout_max_orders' => 2, 'checkout_places_threshold' => 2]);
+    $own = $place('2027-03-01');
+    $own->update_status('pending');
+    $place('2027-03-01');
+    $mine = function () use ($blocks, $brief) {
+        STDD_Schedule::ignore_order(0);
+        STDD_Schedule::reset_order_counts();
+
+        return $brief($blocks->script_data()['tiles'])[0];
+    };
+    $check('block: another customer sees the day as full', $mine(), '03-01 full');
+    WC()->session->set('order_awaiting_payment', $own->get_id());
+    $check('block: the own unpaid order leaves the place', [$mine(), $blocks->cart_data()['tiles'][0]['status'] ?? ''], ['03-01', 'Zostało 1 miejsce']);
+    WC()->session = $session;
+    STDD_Schedule::ignore_order(0);
+    $remove();
+
+    // Method hours without a limit: the data has nothing that would make the script refresh after a rejected order
+    $keys = new ReflectionMethod($plugin, 'existing_method_keys');
+    $keys->setAccessible(true);
+    $method = $keys->invoke($plugin)[0] ?? 'flat_rate:1';
+    add_filter('pre_option_stdd_method_schedules', $hours = function () use ($method) {
+        return [$method => ['enabled' => 1, 'delivery_days' => [2, 4], 'cutoff_times' => [2 => '14:00', 4 => '14:00'], 'cutoff_offsets' => []]];
+    }, 20);
+    $set(['checkout_max_orders' => 0]);
+    $new = $data([]);
+    $field = function () use ($checkout) {
+        ob_start();
+        $checkout->print_field();
+        preg_match('#data-stdd-checkout="([^"]*)"#', (string) ob_get_clean(), $m);
+
+        return json_decode(html_entity_decode($m[1] ?? '', ENT_QUOTES), true);
+    };
+    $check('no limit, method hours: no refresh message', [is_array($new), isset($new['unavailable']), isset($field()['unavailable'])], [true, false, false]);
+    $set(['checkout_max_orders' => 3]);
+    $check('limit: the printed field asks for the refresh', isset($field()['unavailable']), true);
+    $set(['checkout_max_orders' => 0]);
+    remove_filter('pre_option_stdd_method_schedules', $hours, 20);
+    $set(['checkout_max_orders' => 3]);
+
     // The message under the tiles and the one from the server name the same day: the ship date, also when the large tile
     // text is the delivery date
     foreach (['default tile texts' => [], 'custom tile and message texts' => ['checkout_tile_main' => '{delivery_date}', 'checkout_msg_unavailable' => 'Full: {slot}']] as $name => $custom) {
