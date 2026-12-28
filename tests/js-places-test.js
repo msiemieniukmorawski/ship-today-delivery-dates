@@ -19,7 +19,7 @@ function check(label, got, want) {
 }
 
 /** Runs a script and returns the named functions of its closure. */
-function load(file, names) {
+function load(file, names, window = {}) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   const end = source.lastIndexOf('})(');
   const code = source.slice(0, end) + 'globalThis.__exports = {' + names.join(',') + '};\n' + source.slice(end);
@@ -27,7 +27,7 @@ function load(file, names) {
   const context = {
     jQuery: chain(),
     document: { body: {}, readyState: 'loading', addEventListener() {}, querySelectorAll: () => [] },
-    window: {},
+    window,
     Intl, Date, setInterval() {}, clearInterval() {}
   };
   vm.runInNewContext(code, context);
@@ -56,6 +56,19 @@ check('tiles: full days up to the last free one', values(fullTiles(cfg, 0)), ['2
 check('tiles: a full day goes at its cutoff', values(fullTiles(cfg, 100)), ['2027-03-03']);
 check('tiles: a later slot brings its full days', [values(freeTiles(cfg, 200)), values(fullTiles(cfg, 200))], [['2027-03-04', '2027-03-08'], ['2027-03-03', '2027-03-05']]);
 check('tiles: no free slot, no full ones', values(fullTiles({ count: 2, tiles: [tile('2027-03-01', 100, true)] }, 0)), []);
+
+// {slot} of the "not available" message is the ship date also when the large tile text is the delivery date
+const dated = { value: '2027-03-01', cutoff: 100, label: 'wt 02.03', main: 'wt 02.03', ship: 'pn 01.03' };
+const { slotShip } = load('assets/js/checkout.js', ['slotShip']);
+check('classic message: the ship date', slotShip({ tiles: [dated] }, '2027-03-01'), 'pn 01.03');
+
+const chain = () => new Proxy(function () {}, { get: () => chain(), apply: () => chain() });
+const blockCfg = { count: 2, tiles: [Object.assign({ full: true }, dated, { cutoff: 4e9 })], unavailable: 'Shipping on {slot}' };
+const block = load('assets/blocks/ship-date/frontend.js', ['shipLabel', 'withoutTaken'], {
+  wc: { wcSettings: { getSetting: () => blockCfg }, blocksCheckout: chain() },
+  wp: chain()
+});
+check('block message: the ship date', block.withoutTaken({ value: '2027-03-01', ship: block.shipLabel(dated) }, '').notice, 'Shipping on pn 01.03');
 
 console.log(fail ? '\n' + fail + ' failed' : '\nAll JS cases OK');
 process.exitCode = fail ? 1 : 0;

@@ -322,7 +322,8 @@ and `{delivery_short}` (e.g. "Mon 02.11"). The default texts are templates built
 `{delivery_*}` tokens are empty when the date has no delivery date. "Today/tomorrow" in `{*_when}` is calculated by the server when the page
 opens (checkout isn't cached); tiles added after a cutoff use texts from that same moment, so only a page left open over midnight could
 show an outdated "today/tomorrow". The screen reader label (`aria-label`) always holds the full ship date, delivery date and cutoff.
-In messages `{slot}` / `{next_slot}` use the default large text form, regardless of custom tile texts.
+In messages `{slot}` / `{next_slot}` use the default large text form, regardless of custom tile texts. The exception is
+`{slot}` in "date unavailable": it is always the ship date.
 
 Custom texts (tile, labels, messages) go through WPML like the widget texts ("WPML" switch). Empty fields use the plugin
 translations, so a store in Polish or German gets the translation without any changes.

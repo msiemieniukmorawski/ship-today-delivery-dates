@@ -325,6 +325,7 @@ i `{delivery_short}` (np. „pn 02.11”). Domyślne teksty to szablony z tych t
 granicznej mają teksty z tej samej chwili, więc tylko strona otwarta przez północ pokazałaby nieaktualne „dziś/jutro”.
 Etykieta kafelka dla czytników ekranu (`aria-label`) zawsze zawiera pełną datę wysyłki, dostawy i godzinę graniczną.
 W komunikatach `{slot}` / `{next_slot}` to termin w formie domyślnego dużego napisu, niezależnie od własnych tekstów kafelka.
+Wyjątek: `{slot}` w „Termin niedostępny” to zawsze data wysyłki.
 
 Własne teksty (kafelek, etykiety, komunikaty) przechodzą przez WPML jak teksty widgetu (przełącznik „WPML”). Puste pola biorą
 tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.

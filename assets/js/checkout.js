@@ -98,6 +98,12 @@
     return tile ? (tile.label || tile.main) : value;
   }
 
+  /** {slot} of the "not available" message: the ship date, as in the message from the server. */
+  function slotShip(cfg, value) {
+    var tile = (cfg.tiles || []).filter(function (t) { return t.value === value; })[0];
+    return tile ? (tile.ship || tile.label || tile.main) : value;
+  }
+
   function showNotice($fs, text) {
     $fs.find('.stdd-checkout__notice').text(text).prop('hidden', !text);
   }
@@ -161,7 +167,7 @@
         showNotice($fs, cfg.closed.split('{slot}').join(slotLabel(prev, prevValue)).split('{next_slot}').join(open[0].label || open[0].main));
         $(document.body).trigger('update_checkout');
       } else {
-        sayUnavailable($fs, cfg, slotLabel(prev, prevValue));
+        sayUnavailable($fs, cfg, slotShip(prev, prevValue));
       }
     }
     syncChecked($fs);
@@ -180,7 +186,7 @@
 
     // The day filled up: not the method's fault, and the customer chooses again
     if (prevValue && cfg.gone === prevValue) {
-      sayUnavailable($fs, cfg, slotLabel(prev || cfg, prevValue));
+      sayUnavailable($fs, cfg, slotShip(prev || cfg, prevValue));
       syncChecked($fs);
       return;
     }

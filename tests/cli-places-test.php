@@ -223,6 +223,18 @@ try {
     $set(['checkout_max_orders' => 2, 'checkout_show_full' => true]);
     $remove();
 
+    // The message under the tiles and the one from the server name the same day: the ship date, also when the large tile
+    // text is the delivery date
+    foreach (['default tile texts' => [], 'custom tile and message texts' => ['checkout_tile_main' => '{delivery_date}', 'checkout_msg_unavailable' => 'Full: {slot}']] as $name => $custom) {
+        $plain = $options;
+        $set($custom + ['delivery_offset' => 1, 'checkout_primary' => 'delivery']);
+        $tile = $tiles()[0];
+        $msg  = $checkout->message('checkout_msg_unavailable');
+        $check($name . ': same day in both messages', [$tile['value'], $tile['label'] === $tile['ship'], str_replace('{slot}', $tile['ship'], $msg) === $checkout->unavailable_message($tile['value'])], ['2027-03-01', false, true]);
+        $options = $plain;
+        $set([]);
+    }
+
     // The widget token, PHP side of the cases shared with tests/js-places-test.js
     foreach (json_decode((string) file_get_contents(__DIR__ . '/fixtures/places-token.json'), true) as $row) {
         $labels = ['ship_ymd' => '2027-03-01', 'ship_day' => 'w poniedziałek', 'ship_date' => '01.03', 'cutoff_ymd' => '2027-03-01', 'cutoff_day' => '', 'cutoff_time' => '14:00', 'cutoff_date' => '01.03', 'delivery_ymd' => '', 'delivery_day' => '', 'delivery_date' => ''];

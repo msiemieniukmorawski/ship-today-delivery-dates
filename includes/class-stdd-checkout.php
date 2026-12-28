@@ -622,7 +622,11 @@ final class STDD_Checkout
             $aria .= ', ' . $places;
         }
 
-        return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + [
+        // The "not available" message is about shipping, so its {slot} is the ship date, like on the server. The large tile
+        // text in 'label' can be the delivery date. Only the order limit shows that message in the browser.
+        $extra = $schedule->max_orders() > 0 ? ['ship' => $labels['ship_short']] : [];
+
+        return ($full ? ['full' => true] : []) + ('' === $status ? [] : ['status' => $status]) + $extra + [
             'value'  => $ship->format('Y-m-d'),
             'cutoff' => $slot['cutoff']->getTimestamp(),
             'main'   => $main,

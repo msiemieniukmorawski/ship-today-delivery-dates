@@ -81,6 +81,11 @@
     return tile.label || tile.main;
   }
 
+  /** {slot} of the "not available" message: the ship date, as in the message from the server. */
+  function shipLabel(tile) {
+    return tile.ship || label(tile);
+  }
+
   /** Current slots from the server into cfg. Resolves also when there is nothing to fetch or the request fails. */
   function refreshSlots() {
     if (!cfg.refresh) {
@@ -108,7 +113,7 @@
     if (!prev.value || (tile && (!tile.full || tile.cutoff <= now))) {
       return null;
     }
-    return { now: now, value: '', notice: (cfg.unavailable || '').split('{slot}').join(prev.label || prev.value) };
+    return { now: now, value: '', notice: (cfg.unavailable || '').split('{slot}').join(prev.ship || prev.value) };
   }
 
   function ShipDate(props) {
@@ -131,10 +136,10 @@
     var current = state[0];
     var setCurrent = state[1];
     var tiles = openTiles(current.now, method);
-    // The label of the selected day, kept for a message after it has gone from the data
+    // The ship date of the selected day, kept for a message after it has gone from the data
     var selected = current.value ? findTile(method, current.value) : null;
-    var labelRef = useRef('');
-    labelRef.current = selected ? label(selected) : labelRef.current;
+    var shipRef = useRef('');
+    shipRef.current = selected ? shipLabel(selected) : shipRef.current;
     var fetching = useRef(false);
     var submitting = useSelect(function (select) {
       var checkout = select('wc/store/checkout');
@@ -147,12 +152,12 @@
 
     // New slots, then unselect the chosen day if it is taken; otherwise the given change
     function refreshThen(checkedMethod, change) {
-      var chosen = labelRef.current;
+      var chosen = shipRef.current;
       fetching.current = true;
       refreshSlots().then(function () {
         fetching.current = false;
         setCurrent(function (prev) {
-          var taken = withoutTaken({ value: prev.value, label: chosen }, checkedMethod);
+          var taken = withoutTaken({ value: prev.value, ship: chosen }, checkedMethod);
           return taken || (change ? change(prev) : { now: nowS(), value: prev.value, notice: prev.notice });
         });
       });
