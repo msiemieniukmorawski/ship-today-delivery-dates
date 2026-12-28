@@ -76,6 +76,9 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 - Data dostawy: N dni doręczeń po wysyłce, z pominięciem dni bez doręczeń i świąt.
 - **Święta** z [OpenHolidays API](https://www.openholidaysapi.org/) dla kraju sklepu, opcjonalnie z regionem (np. `DE-BY`),
   z możliwością ignorowania wybranych. Do tego ręczna lista dat wykluczonych (pojedyncze dni lub zakresy, np. urlop) i dodatkowe dni wysyłki z własną godziną graniczną (np. pracująca sobota).
+- **Dziś już nie wysyłamy** - jeden przycisk nad listą zamówień i przy najbliższych terminach zamyka dzisiejszy dzień (choroba, awaria,
+  za dużo pracy), a **Otwórz dzisiaj ponownie** to cofa. Dzisiaj działa wtedy jak data wykluczona, a zamknięcie samo wygasa o północy
+  (strefa czasowa sklepu). Zamówienia już złożone na dziś zostają bez zmian; widać ich liczbę i link do nich.
 
 **Checkout i zamówienia** (moduł do włączenia)
 - **Klasyczny checkout** - kafelki z terminami. **Checkout blokowy** - te same kafelki jako blok „Termin wysyłki”, który można przesuwać w edytorze (WooCommerce 10.1+).
@@ -511,6 +514,8 @@ załaduje assety, nawet jeśli lista go nie wyświetla.
 | Akcja | Kiedy |
 |---|---|
 | `stdd_purge_cache` | O godzinie granicznej (+5 s, WP-Cron) i po zapisie ustawień, razem z `litespeed_purge_all`. Podepnij czyszczenie innego cache. |
+| `stdd_shipping_closed` | `string $ymd` — po zamknięciu dnia przyciskiem „Dziś już nie wysyłamy” (data w strefie sklepu). |
+| `stdd_shipping_reopened` | `string $ymd` — po „Otwórz dzisiaj ponownie”. O północy, gdy zamknięcie samo wygasa, żaden hook się nie wywołuje. |
 
 Zdarzenia WP-Cron: `stdd_cron_sync_holidays` (święta, co ok. 4 miesiące, plus pojedyncze zdarzenia po aktywacji
 i przy ponownej próbie) i `stdd_cron_purge_cache` (pojedyncze zdarzenie na najbliższą godzinę graniczną, planowane
@@ -566,6 +571,28 @@ tabelę świąt i zdarzenia cron (także na każdej stronie multisite). Meta zam
 
 </details>
 
+<details>
+<summary><b>REST API i webhooki</b></summary>
+
+Endpointy zamówień WooCommerce (`wc/v3` i `wc/v2`) oraz webhooki `order.created` i `order.updated` podają daty zamówienia.
+Nie ma nowych endpointów: obowiązuje zwykła autoryzacja API WooCommerce. Działa także przy wyłączonym module Checkout.
+
+- Pola `stdd_ship_date` i `stdd_delivery_date`: `RRRR-MM-DD` albo `null`. Tylko do odczytu, wartość wysłana do API jest pomijana.
+- Filtry `stdd_ship_date` (dokładna data), `stdd_ship_date_from`, `stdd_ship_date_to` (obie granice włącznie). Błędna data daje błąd 400.
+- Sortowanie `orderby=stdd_ship_date` z `order=asc|desc`. Zamówienia bez daty wysyłki zostają w wynikach, na końcu w obu kierunkach.
+- Zmiana daty wysyłki w panelu zamówienia wysyła `order.updated`.
+
+```bash
+curl -u ck_xxx:cs_xxx \
+  "https://shop.example/wp-json/wc/v3/orders?stdd_ship_date_from=2027-03-01&stdd_ship_date_to=2027-03-05&orderby=stdd_ship_date&order=asc&status=processing&_fields=id,status,stdd_ship_date,stdd_delivery_date"
+```
+
+```json
+[{"id": 1234, "status": "processing", "stdd_ship_date": "2027-03-01", "stdd_delivery_date": "2027-03-02"}]
+```
+
+</details>
+
 ## Rozwój
 
 ```bash
@@ -574,6 +601,8 @@ npm install                # pierwszy raz: @wordpress/env (wymaga Dockera i Node
 npm run env:start          # http://localhost:8894, admin / password
 npm run env:seed           # produkt, klasyczny checkout, wysyłka PL, płatność przy odbiorze, święta PL
 npm run test:schedule      # tabela przypadków silnika (tests/cli-schedule-test.php)
+npm run test:close         # przycisk „Dziś już nie wysyłamy” (tests/cli-close-today-test.php)
+npm run test:rest          # pola, filtry, sortowanie i webhooki zamówień, HPOS i zapis w posts (tests/cli-rest-test.php)
 npm run test:places        # wolne miejsca i pełne dni (tests/cli-places-test.php, tests/js-places-test.js)
 scripts/build-zip.sh       # build/ship-today-delivery-dates.zip bez plików deweloperskich (.distignore)
 npm run env:destroy        # usunięcie środowiska
@@ -596,6 +625,8 @@ ship-today-delivery-dates/
 │   ├── class-stdd-checkout.php   # Klasyczny checkout, zamówienia, lista zamówień
 │   ├── class-stdd-checkout-blocks.php  # Checkout blokowy: blok "Ship date", wstawienie do strony, Store API
 │   ├── class-stdd-auto-placement.php  # Automatyczne wyświetlanie: hooki, miejsca przy blokach
+│   ├── class-stdd-close-today.php     # Przycisk „Dziś już nie wysyłamy”
+│   ├── class-stdd-rest.php       # Data wysyłki w REST API zamówień i webhookach
 │   ├── class-stdd-blocks-integration.php  # Skrypt i dane bloku dla checkoutu blokowego (IntegrationInterface)
 │   └── functions.php               # Publiczne API stdd_*
 ├── assets/
