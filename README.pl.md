@@ -363,7 +363,9 @@ tekst z tłumaczeń wtyczki, więc sklep pl/de bez zmian dostaje tłumaczenie.
   wysyłki mają jeden wspólny licznik. Zamówienia anulowane, zwrócone, nieudane i szkice nie są liczone (filtr
   `stdd_uncounted_order_statuses`), a klient, który ponownie płaci za nieopłacone zamówienie, zachowuje swoją datę, dopóki WooCommerce wznawia to zamówienie. Po zmianie
   koszyka powstaje nowe, a stare nieopłacone trzyma miejsce, aż zostanie anulowane (ręcznie albo po czasie „Wstrzymaj zapasy”), więc
-  przy ostatnim miejscu dzień jest pełny także dla tego klienta. Data ustawiona
+  przy ostatnim miejscu dzień jest pełny także dla tego klienta.
+  Może przywrócić poprzedni koszyk, opłacić zamówienie z „Moje konto” albo wybrać inny dzień. Bez zarządzania stanami WooCommerce
+  nie anuluje nieopłaconych zamówień samo. Data ustawiona
   w panelu zamówienia nie jest sprawdzana z limitem. Cache stron jest czyszczony, gdy dzień się zapełni albo zwolni się w nim miejsce,
   także po przeniesieniu zamówienia z datą wysyłki do kosza, przywróceniu go albo usunięciu. Zamówienia składane w tej samej chwili
   na ten sam dzień są sprawdzane po kolei, więc razem nie przekroczą limitu; zamówienie czeka tylko na zapisanie poprzedniego,

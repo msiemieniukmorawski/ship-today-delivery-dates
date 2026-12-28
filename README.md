@@ -361,7 +361,9 @@ translations, so a store in Polish or German gets the translation without any ch
   one count. Cancelled, refunded, failed and draft orders are not counted (filter `stdd_uncounted_order_statuses`), and a customer
   paying again for an unpaid order keeps their date as long as WooCommerce resumes that order. After a cart change it creates a
   new order instead: the old unpaid one keeps its place until it is cancelled (by you or by WooCommerce's "Hold stock" time), so
-  on the last place the day counts as full for that customer too. A date set in the order admin is not checked against the limit. The page
+  on the last place the day counts as full for that customer too.
+  They can restore the previous cart, pay the order from "My account" or choose another day. Without stock management
+  WooCommerce does not cancel unpaid orders by itself. A date set in the order admin is not checked against the limit. The page
   cache is purged when a day fills up or gets a free place again, also when an order with a ship date is trashed, restored or
   deleted. Orders placed at the same moment for the same day are checked one at a time, so they cannot go over the limit together; an order
   waits only until the one before it is saved, not until it is paid, and for up to 25 seconds; after that the customer is asked

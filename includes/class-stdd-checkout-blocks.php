@@ -62,6 +62,7 @@ final class STDD_Checkout_Blocks
         }
 
         add_action('init', [$this, 'register_block'], 2);
+        add_action('enqueue_block_editor_assets', [$this, 'add_editor_data']);
         add_action('woocommerce_blocks_checkout_block_registration', [$this, 'register_integration']);
         // The module starts on init 0, usually after woocommerce_blocks_loaded
         if (did_action('woocommerce_blocks_loaded')) {
@@ -91,11 +92,6 @@ final class STDD_Checkout_Blocks
         wp_register_style('stdd-checkout', plugins_url('assets/css/checkout.css', STDD_FILE), [], STDD_VERSION);
         wp_register_script('stdd-ship-date-frontend', $url . 'frontend.js', ['wc-blocks-checkout', 'wc-settings', 'wp-element', 'wp-data'], STDD_VERSION, true);
         wp_register_script('stdd-ship-date-editor', $url . 'editor.js', ['wp-blocks', 'wp-block-editor', 'wp-element'], STDD_VERSION, true);
-        if (is_admin()) {
-            // Admin only: don't compute slots on every frontend request
-            wp_add_inline_script('stdd-ship-date-editor', 'window.stddShipDateEditor = ' . wp_json_encode($this->editor_data()) . ';', 'before');
-        }
-
         register_block_type($dir, [
             'editor_script_handles' => ['stdd-ship-date-editor'],
             'editor_style_handles'  => ['stdd-checkout'],
@@ -104,6 +100,15 @@ final class STDD_Checkout_Blocks
         register_block_type(plugin_dir_path(STDD_FILE) . 'assets/blocks/ship-date-row/', [
             'editor_script_handles' => ['stdd-ship-date-editor'],
         ]);
+    }
+
+    /**
+     * Preview data for the editor, only on screens that load it: computing slots on init would run on every admin,
+     * admin-ajax and admin-post request, before WooCommerce has registered the order types.
+     */
+    public function add_editor_data()
+    {
+        wp_add_inline_script('stdd-ship-date-editor', 'window.stddShipDateEditor = ' . wp_json_encode($this->editor_data()) . ';', 'before');
     }
 
     public function register_integration($registry)

@@ -148,7 +148,8 @@ final class STDD_Checkout
     /** The unpaid order of this session that the classic checkout would resume with this cart, or 0. */
     private function resumable_order_id()
     {
-        if (!function_exists('WC') || !WC()->session || !WC()->cart) {
+        // Orders cannot be loaded before their types are registered (wc_get_order() logs it as wrong usage)
+        if (!did_action('woocommerce_after_register_post_type') || !function_exists('WC') || !WC()->session || !WC()->cart) {
             return 0;
         }
 

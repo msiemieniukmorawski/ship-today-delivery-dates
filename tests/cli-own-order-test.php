@@ -136,6 +136,44 @@ try {
     $place('processing');
     $check('failed own order, day filled by others: refused', $classic(), ['stdd-unavailable' => '1']);
 
+    // Early in a request (init of an admin-ajax call) orders cannot be loaded yet
+    $wrong = [];
+    add_action('doing_it_wrong_run', $spy = function ($function) use (&$wrong) {
+        $wrong[] = $function;
+    });
+    add_filter('doing_it_wrong_trigger_error', '__return_false');
+    $registered = $GLOBALS['wp_actions']['woocommerce_after_register_post_type'];
+    unset($GLOBALS['wp_actions']['woocommerce_after_register_post_type']);
+    $checkout->ignore_own_order();
+    $GLOBALS['wp_actions']['woocommerce_after_register_post_type'] = $registered;
+    $check('before the order types exist: no wc_get_order()', in_array('wc_get_order', $wrong, true), false);
+
+    // The editor preview is not computed on init, only for the block editor
+    $computed = 0;
+    add_filter('stdd_slots', $count = function ($slots) use (&$computed) {
+        $computed++;
+
+        return $slots;
+    });
+    $screen = $GLOBALS['current_screen'] ?? null;
+    $GLOBALS['current_screen'] = new class {
+        public function in_admin()
+        {
+            return true;
+        }
+    };
+    $blocks->register_block();
+    $GLOBALS['current_screen'] = $screen;
+    $check('admin request, init: no slots computed', $computed, 0);
+    if (method_exists($blocks, 'add_editor_data')) {
+        $blocks->add_editor_data();
+    }
+    $inline = implode('', (array) wp_scripts()->get_data('stdd-ship-date-editor', 'before'));
+    $check('block editor: the preview data is there', [$computed > 0, false !== strpos($inline, 'window.stddShipDateEditor')], [true, true]);
+    remove_filter('stdd_slots', $count);
+    remove_action('doing_it_wrong_run', $spy);
+    remove_filter('doing_it_wrong_trigger_error', '__return_false');
+
     // Without a limit: new tiles only when asked for after a refused date
     $limit(0);
     $options['excluded_dates'] = '01-03-2027';
