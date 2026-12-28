@@ -4,7 +4,7 @@ Tags: woocommerce, shipping, countdown, delivery date, cutoff time
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,7 +77,7 @@ Yes, in WooCommerce → Settings → Delivery dates → Checkout → "Texts": th
 
 = Can I limit the number of orders per ship day? =
 
-Yes. Enable the Checkout module and set "Maximum orders per ship day" in the Checkout section (0 means no limit). A day that has reached the limit disappears from the date tiles and the widget moves on to the next date. All shipping methods share one count. Cancelled, refunded, failed and draft orders are not counted. Orders placed at the same moment for the same day are checked one at a time. If a great many customers order for the same day at once, a customer may wait a few seconds and, after 25 seconds, be asked to place the order again ("The shop is busy right now"), which is a different message from a full day.
+Yes. Enable the Checkout module and set "Maximum orders per ship day" in the Checkout section (0 means no limit). A day that has reached the limit disappears from the date tiles and the widget moves on to the next date. In the Checkout section you can also show how many places are left, and keep full days on the tiles, greyed out as "Fully booked" (both off by default). All shipping methods share one count. Cancelled, refunded, failed and draft orders are not counted. An unpaid order holds its place until it is paid or cancelled. Orders placed at the same moment for the same day are checked one at a time. If a great many customers order for the same day at once, a customer may wait a few seconds and, after 25 seconds, be asked to place the order again ("The shop is busy right now"), which is a different message from a full day.
 
 = Can shipping methods have different cutoff times? =
 
@@ -137,6 +137,21 @@ This plugin connects to the OpenHolidays API (https://www.openholidaysapi.org/),
 
 == Changelog ==
 
+= 1.2.0 =
+* New: excluded dates can be ranges, e.g. a holiday break from 24-12-2026 to 02-01-2027.
+* New: extra shipping days with their own cutoff time, e.g. a working Saturday.
+* New: "No more shipping today" button in the orders list and the settings. It closes the current day until midnight, and you can reopen it.
+* New: "3 places left" on the checkout tiles when you use the order limit, and the `{places_left}` token for widget texts. Off by default.
+* New: full days can stay on the checkout tiles, greyed out as "Fully booked", instead of disappearing. Off by default.
+* New: the WooCommerce orders REST API and order webhooks include the ship and delivery dates. API lists can be filtered and sorted by ship date.
+* An open checkout gets new date tiles when an order is refused because the day is no longer available, or, with an order limit, when a day has filled up.
+* A weekday a week or more ahead is shown with its date. After a break longer than 42 days the shop offers the first dates after it.
+* Excluded dates that do not exist are skipped, and saving the settings lists them.
+* Fixed: with HPOS, the orders list could only be sorted by ship date in descending order.
+* Fixed: with an order limit, a declined payment followed by a cart change could let a day take one order more than the limit.
+* With an order limit, an unpaid order keeps its place until it is paid or cancelled. A customer who changes the cart may find the last place taken by their own order. Without stock management WooCommerce does not cancel unpaid orders by itself.
+* Tested with WordPress 7.2 and WooCommerce 11.4.
+
 = 1.1.0 =
 * New: optional order limit per ship day (Checkout section, "Maximum orders per ship day"). A full day disappears from the date tiles and the widget.
 * New: the ship date filter in the orders list shows the nearest ship date, the 5 dates before it and the 5 after it.
@@ -145,3 +160,8 @@ This plugin connects to the OpenHolidays API (https://www.openholidaysapi.org/),
 
 = 1.0.0 =
 * First release.
+
+== Upgrade Notice ==
+
+= 1.2.0 =
+Adds date ranges, extra shipping days, a button to stop shipping today, places left on the tiles and ship dates in the REST API. Fixes orders list sorting and the order limit after a declined payment. New checkout options are off by default.
