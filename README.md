@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-orange" alt="Version 1.1.0">
+  <img src="https://img.shields.io/badge/version-1.2.0-orange" alt="Version 1.2.0">
   <img src="https://img.shields.io/badge/WordPress-6.8%2B-21759b?logo=wordpress&logoColor=white" alt="WordPress 6.8+">
   <img src="https://img.shields.io/badge/WooCommerce-9.4%2B-96588a?logo=woocommerce&logoColor=white" alt="WooCommerce 9.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white" alt="PHP 7.4+">
@@ -656,6 +656,23 @@ ship-today-delivery-dates/
 - **Paid:** configuration for your store, matching your theme, carrier integrations and custom changes: [ms-m.pl](https://ms-m.pl).
 
 ## Changelog
+
+### 1.2.0
+
+- New: excluded dates can be ranges, e.g. a holiday break from 24-12-2026 to 02-01-2027.
+- New: extra shipping days with their own cutoff time, e.g. a working Saturday.
+- New: "No more shipping today" button in the orders list and the settings. It closes the current day until midnight, and you can reopen it.
+- New: "3 places left" on the checkout tiles when you use the order limit, and the `{places_left}` token for widget texts. Off by default.
+- New: full days can stay on the checkout tiles, greyed out as "Fully booked", instead of disappearing. Off by default.
+- New: the WooCommerce orders REST API and order webhooks include the ship and delivery dates. API lists can be filtered and sorted by ship date.
+- An open checkout gets new date tiles when an order is refused because the day is no longer available, or, with an order limit, when a day has filled up.
+- A weekday a week or more ahead is shown with its date. After a break longer than 42 days the shop offers the first dates after it.
+- Excluded dates that do not exist are skipped, and saving the settings lists them.
+- Fixed: with HPOS, the orders list could only be sorted by ship date in descending order.
+- Fixed: with an order limit, a declined payment followed by a cart change could let a day take one order more than the limit.
+- With an order limit, an unpaid order keeps its place until it is paid or cancelled. A customer who changes the cart may find the last place taken by their own order. Without stock management WooCommerce does not cancel unpaid orders by itself.
+- Fixed: the Polish and German translations are now part of the plugin package.
+- Tested with WordPress 7.2 and WooCommerce 11.4.
 
 ### 1.1.0
 

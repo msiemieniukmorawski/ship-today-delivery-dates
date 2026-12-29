@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Ship Today & Delivery Dates for WooCommerce 1.1.0\n"
+"Project-Id-Version: Ship Today & Delivery Dates for WooCommerce 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ship-today-delivery-dates\n"
 "Last-Translator: MS-M.pl\n"
 "Language-Team: Polish\n"
@@ -32,1073 +32,1096 @@ msgstr "MS-M.pl"
 msgid "https://ms-m.pl"
 msgstr "https://ms-m.pl"
 
-#: includes/class-stdd-checkout-blocks.php:156
-#: includes/class-stdd-checkout.php:409
+#: includes/class-stdd-checkout-blocks.php:202
+#: includes/class-stdd-checkout.php:444
 msgid "required"
 msgstr "wymagane"
 
-#: includes/class-stdd-checkout-blocks.php:158
-#: includes/class-stdd-checkout.php:380 includes/class-stdd-checkout.php:415
-#: includes/class-stdd-checkout.php:443
+#: includes/class-stdd-checkout-blocks.php:204
+#: includes/class-stdd-checkout.php:413
+#: includes/class-stdd-checkout.php:450
+#: includes/class-stdd-checkout.php:486
 msgid "No delivery dates available. Please contact us."
 msgstr "Brak dostępnych terminów dostawy. Skontaktuj się z nami."
 
-#: includes/class-stdd-checkout-blocks.php:192
+#: includes/class-stdd-checkout-blocks.php:247
 msgid "Ship date tiles. The dates are calculated at checkout. Without this block the checkout has no ship date choice."
 msgstr "Kafelki z terminem wysyłki. Terminy są liczone w checkoucie. Bez tego bloku w checkoucie nie ma wyboru terminu."
 
-#: includes/class-stdd-checkout-blocks.php:195
+#: includes/class-stdd-checkout-blocks.php:250
 msgid "Shows the ship date selected in the \"Ship date\" block."
 msgstr "Pokazuje termin wybrany w bloku „Termin wysyłki”."
 
-#: includes/class-stdd-checkout-blocks.php:196
+#: includes/class-stdd-checkout-blocks.php:251
 msgid "Hidden: the order summary row is turned off in WooCommerce → Settings → Delivery dates → Checkout."
 msgstr "Ukryty: wiersz w podsumowaniu zamówienia jest wyłączony w WooCommerce → Ustawienia → Terminy dostawy → Checkout."
 
-#: includes/class-stdd-checkout-blocks.php:409
+#: includes/class-stdd-checkout-blocks.php:464
 msgid "Ship Today & Delivery Dates:"
 msgstr "Ship Today & Delivery Dates:"
 
-#: includes/class-stdd-checkout-blocks.php:410
+#: includes/class-stdd-checkout-blocks.php:465
 msgid "the block checkout has no \"Ship date\" block, so customers cannot choose a ship date (orders are placed without it). Add the block inside the checkout form in the checkout page editor."
 msgstr "checkout blokowy nie ma bloku „Termin wysyłki”, więc klienci nie wybierają terminu (zamówienia przechodzą bez niego). Dodaj blok wewnątrz formularza checkoutu w edytorze strony zamówienia."
 
-#: includes/class-stdd-checkout-blocks.php:412
+#: includes/class-stdd-checkout-blocks.php:467
 msgid "Edit the checkout page"
 msgstr "Edytuj stronę zamówienia"
 
-#: includes/class-stdd-checkout-blocks.php:414
+#: includes/class-stdd-checkout-blocks.php:469
 msgid "Dismiss"
 msgstr "Nie pokazuj więcej"
 
 #. translators: checkout tile, second line. %s: short weekday and date, e.g. "Mon 09.11"
-#: includes/class-stdd-checkout.php:510
+#: includes/class-stdd-checkout.php:573
 #, php-format
 msgctxt "checkout tile"
 msgid "ship %s"
 msgstr "wysyłka %s"
 
 #. translators: checkout tile, order review and orders list. %s: short weekday and date, e.g. "Tue 10.11"
-#: includes/class-stdd-checkout.php:517 includes/class-stdd-checkout.php:1195
+#: includes/class-stdd-checkout.php:580
+#: includes/class-stdd-checkout.php:1328
 #, php-format
 msgctxt "short date line"
 msgid "delivery %s"
 msgstr "dostawa %s"
 
-#: includes/class-stdd-checkout.php:518
+#: includes/class-stdd-checkout.php:581
 msgctxt "checkout tile without a delivery date"
 msgid "ship"
 msgstr "wysyłka"
 
 #. translators: checkout tile for screen readers. %s: weekday and date, e.g. "Monday 09.11"
-#: includes/class-stdd-checkout.php:551
+#: includes/class-stdd-checkout.php:650
 #, php-format
 msgid "Ship %s"
 msgstr "Wysyłka %s"
 
 #. translators: checkout tile for screen readers, after the ship date. %s: weekday and date
-#: includes/class-stdd-checkout.php:554
+#: includes/class-stdd-checkout.php:653
 #, php-format
 msgid "delivery %s"
 msgstr "dostawa %s"
 
 #. translators: checkout tile for screen readers. %1$s: weekday (until form), %2$s: time, e.g. "orders until Sunday 20:00"
-#: includes/class-stdd-checkout.php:557
+#: includes/class-stdd-checkout.php:656
 #, php-format
 msgid "orders until %1$s %2$s"
 msgstr "zamówienia do %1$s %2$s"
 
 #. translators: order review row. %s: short weekday and date, e.g. "Mon 09.11"
-#: includes/class-stdd-checkout.php:675
+#: includes/class-stdd-checkout.php:789
 #, php-format
 msgctxt "order review row"
 msgid "Ship %s"
 msgstr "Wysyłka %s"
 
-#: includes/class-stdd-checkout.php:726
+#: includes/class-stdd-checkout.php:841
 msgctxt "Lowercase the field label inside \"Choose %s.\"? Translate as \"no\" to keep it as entered."
 msgid "yes"
 msgstr "yes"
 
 #. translators: checkout error. %s: field label, e.g. "delivery date"
-#: includes/class-stdd-checkout.php:740 includes/class-stdd-checkout.php:744
-#: includes/class-stdd-checkout.php:754
+#: includes/class-stdd-checkout.php:855
+#: includes/class-stdd-checkout.php:859
+#: includes/class-stdd-checkout.php:869
 #, php-format
 msgid "Choose %s."
 msgstr "Wybierz %s."
 
 #. translators: %s: shipping date, e.g. "pn 26.10"
-#: includes/class-stdd-checkout.php:756
+#: includes/class-stdd-checkout.php:871
 #, php-format
 msgid "Orders for shipping on %s are no longer accepted. Please choose another date."
 msgstr "Przyjmowanie zamówień na wysyłkę %s już się zakończyło. Wybierz inny termin."
 
 #. translators: %s: shipping date, e.g. "pn 26.10"
-#: includes/class-stdd-checkout.php:758
+#: includes/class-stdd-checkout.php:873
 #, php-format
 msgid "Shipping on %s is not available. Please choose another date."
 msgstr "Termin z wysyłką %s jest niedostępny. Wybierz inny termin."
 
 #. translators: checkout notice when the selected date closes on an open page. %1$s: closed date, %2$s: newly selected date
-#: includes/class-stdd-checkout.php:760
+#: includes/class-stdd-checkout.php:875
 #, php-format
 msgid "The %1$s date has just closed, we selected %2$s."
 msgstr "Termin %1$s właśnie się zamknął, zaznaczyliśmy %2$s."
 
-#: includes/class-stdd-checkout.php:761
+#: includes/class-stdd-checkout.php:876
 msgid "The {slot} date is not available for this shipping method, we selected {next_slot}."
 msgstr "Termin {slot} jest niedostępny dla tej metody wysyłki, zaznaczyliśmy {next_slot}."
 
-#: includes/class-stdd-checkout.php:832 ship-today-delivery-dates.php:1640
+#: includes/class-stdd-checkout.php:947
+#: ship-today-delivery-dates.php:1675
 msgid "Ship date:"
 msgstr "Data wysyłki:"
 
-#: includes/class-stdd-checkout.php:836 ship-today-delivery-dates.php:1643
+#: includes/class-stdd-checkout.php:951
+#: ship-today-delivery-dates.php:1678
 msgid "Planned delivery:"
 msgstr "Planowana dostawa:"
 
-#: includes/class-stdd-checkout.php:873
+#: includes/class-stdd-checkout.php:988
 msgid "Shipping date"
 msgstr "Termin wysyłki"
 
-#: includes/class-stdd-checkout.php:876
+#: includes/class-stdd-checkout.php:991
 msgid "Ship:"
 msgstr "Wysyłka:"
 
-#: includes/class-stdd-checkout.php:878
+#: includes/class-stdd-checkout.php:993
 msgid "Delivery:"
 msgstr "Dostawa:"
 
-#: includes/class-stdd-checkout.php:886
+#: includes/class-stdd-checkout.php:1001
 msgid "Change ship date:"
 msgstr "Zmień datę wysyłki:"
 
 #. translators: %s: date entered in the order edit screen
-#: includes/class-stdd-checkout.php:920
+#: includes/class-stdd-checkout.php:1035
 #, php-format
 msgid "Invalid ship date \"%s\". The ship date was not changed."
 msgstr "Nieprawidłowa data wysyłki „%s”. Data wysyłki nie została zmieniona."
 
 #. translators: order note. %1$s: removed ship date (Y-m-d), %2$s: user name
-#: includes/class-stdd-checkout.php:932
+#: includes/class-stdd-checkout.php:1047
 #, php-format
 msgid "Ship date %1$s removed (%2$s)."
 msgstr "Usunięto datę wysyłki %1$s (%2$s)."
 
 #. translators: order note. %1$s: previous ship date (Y-m-d) or "none", %2$s: new ship date, %3$s: user name
-#: includes/class-stdd-checkout.php:941
+#: includes/class-stdd-checkout.php:1056
 #, php-format
 msgid "Ship date changed from %1$s to %2$s (%3$s)."
 msgstr "Zmieniono datę wysyłki z %1$s na %2$s (%3$s)."
 
 #. translators: order note. %1$s: previous ship date (Y-m-d) or "none", %2$s: new ship date, %3$s: user name
-#: includes/class-stdd-checkout.php:941
+#: includes/class-stdd-checkout.php:1056
 msgctxt "no previous ship date"
 msgid "none"
 msgstr "brak"
 
-#: includes/class-stdd-checkout.php:963 includes/class-stdd-checkout.php:967
-#: ship-today-delivery-dates.php:1885
+#: includes/class-stdd-checkout.php:1078
+#: includes/class-stdd-checkout.php:1082
+#: ship-today-delivery-dates.php:1924
 msgctxt "column with the ship date"
 msgid "Shipping"
 msgstr "Wysyłka"
 
-#: includes/class-stdd-checkout.php:1138
+#: includes/class-stdd-checkout.php:1266
 msgid "Shipping: all"
 msgstr "Wysyłka: wszystkie"
 
 #. translators: orders list filter. %s: short weekday and date, e.g. "Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1141
+#: includes/class-stdd-checkout.php:1269
 #, php-format
 msgid "Shipping: %s"
 msgstr "Wysyłka: %s"
 
-#: includes/class-stdd-schedule.php:81
+#: includes/class-stdd-schedule.php:83
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Monday"
 msgstr "poniedziałku"
 
-#: includes/class-stdd-schedule.php:82
+#: includes/class-stdd-schedule.php:84
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Tuesday"
 msgstr "wtorku"
 
-#: includes/class-stdd-schedule.php:83
+#: includes/class-stdd-schedule.php:85
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Wednesday"
 msgstr "środy"
 
-#: includes/class-stdd-schedule.php:84
+#: includes/class-stdd-schedule.php:86
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Thursday"
 msgstr "czwartku"
 
-#: includes/class-stdd-schedule.php:85
+#: includes/class-stdd-schedule.php:87
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Friday"
 msgstr "piątku"
 
-#: includes/class-stdd-schedule.php:86
+#: includes/class-stdd-schedule.php:88
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Saturday"
 msgstr "soboty"
 
-#: includes/class-stdd-schedule.php:87
+#: includes/class-stdd-schedule.php:89
 msgctxt "weekday after \"until\", e.g. \"until Monday 20:00\" (Polish: genitive)"
 msgid "Sunday"
 msgstr "niedzieli"
 
-#: includes/class-stdd-schedule.php:92
+#: includes/class-stdd-schedule.php:94
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Monday"
 msgstr "w poniedziałek"
 
-#: includes/class-stdd-schedule.php:93
+#: includes/class-stdd-schedule.php:95
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Tuesday"
 msgstr "we wtorek"
 
-#: includes/class-stdd-schedule.php:94
+#: includes/class-stdd-schedule.php:96
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Wednesday"
 msgstr "w środę"
 
-#: includes/class-stdd-schedule.php:95
+#: includes/class-stdd-schedule.php:97
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Thursday"
 msgstr "w czwartek"
 
-#: includes/class-stdd-schedule.php:96
+#: includes/class-stdd-schedule.php:98
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Friday"
 msgstr "w piątek"
 
-#: includes/class-stdd-schedule.php:97
+#: includes/class-stdd-schedule.php:99
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Saturday"
 msgstr "w sobotę"
 
-#: includes/class-stdd-schedule.php:98
+#: includes/class-stdd-schedule.php:100
 msgctxt "weekday with preposition, e.g. \"we will ship on Monday\""
 msgid "on Sunday"
 msgstr "w niedzielę"
 
-#: includes/class-stdd-schedule.php:103
+#: includes/class-stdd-schedule.php:105
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Mon"
 msgstr "pn"
 
-#: includes/class-stdd-schedule.php:104
+#: includes/class-stdd-schedule.php:106
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Tue"
 msgstr "wt"
 
-#: includes/class-stdd-schedule.php:105
+#: includes/class-stdd-schedule.php:107
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Wed"
 msgstr "śr"
 
-#: includes/class-stdd-schedule.php:106
+#: includes/class-stdd-schedule.php:108
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Thu"
 msgstr "czw"
 
-#: includes/class-stdd-schedule.php:107
+#: includes/class-stdd-schedule.php:109
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Fri"
 msgstr "pt"
 
-#: includes/class-stdd-schedule.php:108
+#: includes/class-stdd-schedule.php:110
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Sat"
 msgstr "sob"
 
-#: includes/class-stdd-schedule.php:109
+#: includes/class-stdd-schedule.php:111
 msgctxt "short weekday name, e.g. on checkout tiles \"Mon 09.11\""
 msgid "Sun"
 msgstr "nd"
 
-#: includes/class-stdd-schedule.php:114
+#: includes/class-stdd-schedule.php:116
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Monday"
 msgstr "poniedziałek"
 
-#: includes/class-stdd-schedule.php:115
+#: includes/class-stdd-schedule.php:117
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Tuesday"
 msgstr "wtorek"
 
-#: includes/class-stdd-schedule.php:116
+#: includes/class-stdd-schedule.php:118
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Wednesday"
 msgstr "środa"
 
-#: includes/class-stdd-schedule.php:117
+#: includes/class-stdd-schedule.php:119
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Thursday"
 msgstr "czwartek"
 
-#: includes/class-stdd-schedule.php:118
+#: includes/class-stdd-schedule.php:120
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Friday"
 msgstr "piątek"
 
-#: includes/class-stdd-schedule.php:119
+#: includes/class-stdd-schedule.php:121
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Saturday"
 msgstr "sobota"
 
-#: includes/class-stdd-schedule.php:120
+#: includes/class-stdd-schedule.php:122
 msgctxt "weekday name inside a sentence, e.g. \"Ship date: Monday, 09.11.2026\" (Polish: lowercase nominative)"
 msgid "Sunday"
 msgstr "niedziela"
 
-#: includes/class-stdd-schedule.php:133
+#: includes/class-stdd-schedule.php:135
 msgctxt "relative day, e.g. \"we will ship today\""
 msgid "today"
 msgstr "dziś"
 
-#: includes/class-stdd-schedule.php:134
+#: includes/class-stdd-schedule.php:136
 msgctxt "relative day, e.g. \"we will ship tomorrow\""
 msgid "tomorrow"
 msgstr "jutro"
 
 #. translators: {cutoff_when} for today/tomorrow. %1$s: "today" or "tomorrow", %2$s: time, e.g. "today until 14:00"
-#: includes/class-stdd-schedule.php:136
+#: includes/class-stdd-schedule.php:138
 #, php-format
 msgid "%1$s until %2$s"
 msgstr "%1$s do %2$s"
 
 #. translators: {cutoff_when} for later days. %1$s: weekday (until form), %2$s: time, e.g. "until Sunday 20:00"
-#: includes/class-stdd-schedule.php:138
+#: includes/class-stdd-schedule.php:140
 #, php-format
 msgid "until %1$s %2$s"
 msgstr "do %1$s %2$s"
 
-#: ship-today-delivery-dates.php:280
+#: ship-today-delivery-dates.php:294
 msgid "disabled"
 msgstr "wyłączona"
 
-#: ship-today-delivery-dates.php:351
+#: ship-today-delivery-dates.php:365
 msgid "Every four months"
 msgstr "Co cztery miesiące"
 
-#: ship-today-delivery-dates.php:441 ship-today-delivery-dates.php:684
+#: ship-today-delivery-dates.php:457
+#: ship-today-delivery-dates.php:700
 msgid "Failed to update holidays."
 msgstr "Nie udało się zaktualizować świąt."
 
-#: ship-today-delivery-dates.php:542 ship-today-delivery-dates.php:567
+#: ship-today-delivery-dates.php:558
+#: ship-today-delivery-dates.php:583
 msgid "Settings"
 msgstr "Ustawienia"
 
-#: ship-today-delivery-dates.php:550
+#: ship-today-delivery-dates.php:566
 msgid "Delivery dates"
 msgstr "Terminy dostawy"
 
-#: ship-today-delivery-dates.php:568 ship-today-delivery-dates.php:974
+#: ship-today-delivery-dates.php:584
+#: ship-today-delivery-dates.php:992
 msgid "Shipping methods"
 msgstr "Metody wysyłki"
 
-#: ship-today-delivery-dates.php:569 ship-today-delivery-dates.php:1350
+#: ship-today-delivery-dates.php:585
+#: ship-today-delivery-dates.php:1370
 msgid "Checkout"
 msgstr "Checkout"
 
-#: ship-today-delivery-dates.php:570
+#: ship-today-delivery-dates.php:586
 msgid "Style"
 msgstr "Styl"
 
-#: ship-today-delivery-dates.php:604 ship-today-delivery-dates.php:666
+#: includes/class-stdd-close-today.php:103
+#: includes/class-stdd-close-today.php:107
+#: ship-today-delivery-dates.php:620
+#: ship-today-delivery-dates.php:682
 msgid "Sorry, you are not allowed to do this."
 msgstr "Niestety, nie masz uprawnień do tej operacji."
 
-#: ship-today-delivery-dates.php:682
+#: ship-today-delivery-dates.php:698
 msgid "Holidays updated."
 msgstr "Święta zaktualizowane."
 
-#: ship-today-delivery-dates.php:692
+#: ship-today-delivery-dates.php:708
 msgid "Shortcode"
 msgstr "Shortcode"
 
-#: ship-today-delivery-dates.php:699
+#: ship-today-delivery-dates.php:715
 msgid "Main settings"
 msgstr "Ustawienia główne"
 
-#: ship-today-delivery-dates.php:704
+#: ship-today-delivery-dates.php:720
 msgid "Message mode"
 msgstr "Tryb komunikatu"
 
-#: ship-today-delivery-dates.php:705
+#: ship-today-delivery-dates.php:721
 msgid "Delivery weekdays & cutoff times"
 msgstr "Dni wysyłki i godziny graniczne"
 
-#: ship-today-delivery-dates.php:706 ship-today-delivery-dates.php:1805
-#: ship-today-delivery-dates.php:1886
+#: ship-today-delivery-dates.php:722
+#: ship-today-delivery-dates.php:1840
+#: ship-today-delivery-dates.php:1925
 msgid "Delivery"
 msgstr "Dostawa"
 
-#: ship-today-delivery-dates.php:707
+#: ship-today-delivery-dates.php:723
 msgid "Excluded dates"
 msgstr "Wykluczone daty"
 
-#: ship-today-delivery-dates.php:709
+#: ship-today-delivery-dates.php:725
 msgid "Upcoming dates"
 msgstr "Najbliższe terminy"
 
-#: ship-today-delivery-dates.php:713
+#: ship-today-delivery-dates.php:729
 msgid "Automatic display"
 msgstr "Automatyczne wyświetlanie"
 
-#: ship-today-delivery-dates.php:717
+#: ship-today-delivery-dates.php:733
 msgid "Show the widget without a shortcode"
 msgstr "Pokaż widget bez shortcode"
 
-#: ship-today-delivery-dates.php:722
+#: ship-today-delivery-dates.php:738
 msgid "Ship date choice at checkout"
 msgstr "Wybór terminu w checkoucie"
 
-#: ship-today-delivery-dates.php:727
+#: ship-today-delivery-dates.php:743
 msgid "Module"
 msgstr "Moduł"
 
-#: ship-today-delivery-dates.php:728 ship-today-delivery-dates.php:1370
+#: ship-today-delivery-dates.php:744
+#: ship-today-delivery-dates.php:1390
 msgid "Position"
 msgstr "Miejsce"
 
-#: ship-today-delivery-dates.php:729
+#: ship-today-delivery-dates.php:745
 msgid "Tiles"
 msgstr "Kafelki"
 
-#: ship-today-delivery-dates.php:731
+#: ship-today-delivery-dates.php:747
 msgid "Texts"
 msgstr "Teksty"
 
-#: ship-today-delivery-dates.php:733
+#: ship-today-delivery-dates.php:749
 msgid "Dates in orders"
 msgstr "Daty w zamówieniach"
 
-#: ship-today-delivery-dates.php:737
+#: ship-today-delivery-dates.php:753
 msgid "Widget visibility"
 msgstr "Widoczność widgetu"
 
-#: ship-today-delivery-dates.php:742
+#: ship-today-delivery-dates.php:758
 msgid "Display widget"
 msgstr "Wyświetlaj widget"
 
-#: ship-today-delivery-dates.php:746
+#: ship-today-delivery-dates.php:762
 msgid "Countdown format"
 msgstr "Format odliczania"
 
-#: ship-today-delivery-dates.php:751
+#: ship-today-delivery-dates.php:767
 msgid "Time labels"
 msgstr "Etykiety czasu"
 
-#: ship-today-delivery-dates.php:755
+#: ship-today-delivery-dates.php:771
 msgid "Public holidays API"
 msgstr "API świąt publicznych"
 
-#: ship-today-delivery-dates.php:760 ship-today-delivery-dates.php:828
+#: ship-today-delivery-dates.php:776
+#: ship-today-delivery-dates.php:844
 msgid "Country ISO code"
 msgstr "Kod ISO kraju"
 
-#: ship-today-delivery-dates.php:761 ship-today-delivery-dates.php:829
+#: ship-today-delivery-dates.php:777
+#: ship-today-delivery-dates.php:845
 msgid "Language ISO code"
 msgstr "Kod ISO języka"
 
-#: ship-today-delivery-dates.php:762
+#: ship-today-delivery-dates.php:778
 msgid "Region"
 msgstr "Region"
 
-#: ship-today-delivery-dates.php:763
+#: ship-today-delivery-dates.php:779
 msgid "Automatic download"
 msgstr "Automatyczne pobieranie"
 
-#: ship-today-delivery-dates.php:764
+#: ship-today-delivery-dates.php:780
 msgid "Fetched holidays"
 msgstr "Pobrane święta"
 
-#: ship-today-delivery-dates.php:768
+#: ship-today-delivery-dates.php:784
 msgid "Frontend texts"
 msgstr "Teksty frontendowe"
 
-#: ship-today-delivery-dates.php:772
+#: ship-today-delivery-dates.php:788
 msgid "Text in \"next date\" mode"
 msgstr "Tekst w trybie \"najbliższy termin\""
 
-#: ship-today-delivery-dates.php:773
+#: ship-today-delivery-dates.php:789
 msgid "Text before cutoff"
 msgstr "Tekst przed godziną graniczną"
 
-#: ship-today-delivery-dates.php:774
+#: ship-today-delivery-dates.php:790
 msgid "Text after cutoff"
 msgstr "Tekst po godzinie granicznej"
 
-#: ship-today-delivery-dates.php:775
+#: ship-today-delivery-dates.php:791
 msgid "Text when not a shipping day"
 msgstr "Tekst w dzień bez wysyłki"
 
-#: ship-today-delivery-dates.php:779
+#: ship-today-delivery-dates.php:795
 msgid "Advanced"
 msgstr "Zaawansowane"
 
-#: ship-today-delivery-dates.php:783
+#: ship-today-delivery-dates.php:799
 msgid "Optional features"
 msgstr "Funkcje opcjonalne"
 
 #. translators: 1: field label, 2: entered value, 3: previous value
-#: ship-today-delivery-dates.php:841
+#: ship-today-delivery-dates.php:857
 #, php-format
 msgid "%1$s: \"%2$s\" is not a two-letter code. The previous value %3$s was kept."
 msgstr "%1$s: „%2$s” to nie jest kod dwuliterowy. Zostawiono poprzednią wartość %3$s."
 
 #. translators: 1: entered value, 2: country code
-#: ship-today-delivery-dates.php:858
+#: ship-today-delivery-dates.php:874
 #, php-format
 msgid "Region \"%1$s\" is not a region code of %2$s (e.g. DE-BY). Only nationwide holidays are used."
 msgstr "Region „%1$s” nie jest kodem regionu kraju %2$s (np. DE-BY). Używane są tylko święta ogólnokrajowe."
 
-#: ship-today-delivery-dates.php:888 ship-today-delivery-dates.php:1041
+#: ship-today-delivery-dates.php:906
+#: ship-today-delivery-dates.php:1061
 msgid "Delivery date"
 msgstr "Termin dostawy"
 
-#: ship-today-delivery-dates.php:990
+#: ship-today-delivery-dates.php:1008
 msgid "Fetch holidays"
 msgstr "Pobierz święta"
 
-#: ship-today-delivery-dates.php:991
+#: ship-today-delivery-dates.php:1009
 msgid "Fetches holidays for the current and next year. Holidays are also fetched automatically every 4 months."
 msgstr "Pobiera święta na bieżący i następny rok. Święta są też pobierane automatycznie co 4 miesiące."
 
-#: ship-today-delivery-dates.php:992
+#: ship-today-delivery-dates.php:1010
 msgid "Fetch holidays now"
 msgstr "Pobierz święta teraz"
 
-#: ship-today-delivery-dates.php:1024
+#: ship-today-delivery-dates.php:1042
 msgid "Order {cutoff_when}, we will ship {ship_when}. Time left: {countdown}"
 msgstr "Zamów {cutoff_when}, wyślemy {ship_when}. Zostało: {countdown}"
 
-#: ship-today-delivery-dates.php:1025 ship-today-delivery-dates.php:1234
+#: ship-today-delivery-dates.php:1043
+#: ship-today-delivery-dates.php:1254
 msgid "Order within {countdown} and we will ship today!"
 msgstr "Zamów w ciągu {countdown}, a wyślemy dziś!"
 
-#: ship-today-delivery-dates.php:1027 ship-today-delivery-dates.php:1028
-#: ship-today-delivery-dates.php:1328
+#: ship-today-delivery-dates.php:1045
+#: ship-today-delivery-dates.php:1046
+#: ship-today-delivery-dates.php:1348
 msgid "We will ship {ship_when}."
 msgstr "Wyślemy {ship_when}."
 
-#: ship-today-delivery-dates.php:1238
+#: ship-today-delivery-dates.php:1258
 msgid "Background"
 msgstr "Tło"
 
-#: ship-today-delivery-dates.php:1239
+#: ship-today-delivery-dates.php:1259
 msgid "Border color"
 msgstr "Kolor ramki"
 
-#: ship-today-delivery-dates.php:1240
+#: ship-today-delivery-dates.php:1260
 msgid "Text color"
 msgstr "Kolor tekstu"
 
-#: ship-today-delivery-dates.php:1246
+#: ship-today-delivery-dates.php:1266
 msgid "Empty field = default look. Changes are shown in the preview right away; click \"Save Changes\" to apply them on the site."
 msgstr "Puste pole = domyślny wygląd. Zmiany widać od razu w podglądzie; kliknij „Zapisz zmiany”, aby zastosować je na stronie."
 
-#: ship-today-delivery-dates.php:1248
+#: ship-today-delivery-dates.php:1268
 msgid "Colors"
 msgstr "Kolory"
 
-#: ship-today-delivery-dates.php:1250 ship-today-delivery-dates.php:1325
+#: ship-today-delivery-dates.php:1270
+#: ship-today-delivery-dates.php:1345
 msgid "Before cutoff"
 msgstr "Przed godziną graniczną"
 
-#: ship-today-delivery-dates.php:1250 ship-today-delivery-dates.php:1327
+#: ship-today-delivery-dates.php:1270
+#: ship-today-delivery-dates.php:1347
 msgid "After cutoff"
 msgstr "Po godzinie granicznej"
 
-#: ship-today-delivery-dates.php:1261
+#: ship-today-delivery-dates.php:1281
 msgid "Also used on non-shipping days."
 msgstr "Używane też w dni bez wysyłki."
 
-#: ship-today-delivery-dates.php:1267
+#: ship-today-delivery-dates.php:1287
 msgid "Countdown color"
 msgstr "Kolor odliczania"
 
-#: ship-today-delivery-dates.php:1272
+#: ship-today-delivery-dates.php:1292
 msgid "Layout and text"
 msgstr "Układ i tekst"
 
-#: ship-today-delivery-dates.php:1275
+#: ship-today-delivery-dates.php:1295
 msgid "Border width"
 msgstr "Grubość ramki"
 
-#: ship-today-delivery-dates.php:1279
+#: ship-today-delivery-dates.php:1299
 msgid "Border radius"
 msgstr "Zaokrąglenie"
 
-#: ship-today-delivery-dates.php:1283
+#: ship-today-delivery-dates.php:1303
 msgid "Padding"
 msgstr "Odstęp wewnętrzny"
 
-#: ship-today-delivery-dates.php:1286
+#: ship-today-delivery-dates.php:1306
 msgid "Same on all sides. Default: 10px top and bottom, 14px left and right."
 msgstr "Taki sam ze wszystkich stron. Domyślnie: 10px góra i dół, 14px lewo i prawo."
 
-#: ship-today-delivery-dates.php:1290
+#: ship-today-delivery-dates.php:1310
 msgid "Font size"
 msgstr "Rozmiar czcionki"
 
-#: ship-today-delivery-dates.php:1294
+#: ship-today-delivery-dates.php:1314
 msgid "Font weight"
 msgstr "Grubość czcionki"
 
-#: ship-today-delivery-dates.php:1297
+#: ship-today-delivery-dates.php:1317
 msgid "Default (600)"
 msgstr "Domyślna (600)"
 
-#: ship-today-delivery-dates.php:1305
+#: ship-today-delivery-dates.php:1325
 msgid "Alignment"
 msgstr "Wyrównanie"
 
-#: ship-today-delivery-dates.php:1308
+#: ship-today-delivery-dates.php:1328
 msgid "Default"
 msgstr "Domyślne"
 
-#: ship-today-delivery-dates.php:1309
+#: ship-today-delivery-dates.php:1329
 msgid "Left"
 msgstr "Do lewej"
 
-#: ship-today-delivery-dates.php:1310
+#: ship-today-delivery-dates.php:1330
 msgid "Center"
 msgstr "Do środka"
 
-#: ship-today-delivery-dates.php:1311
+#: ship-today-delivery-dates.php:1331
 msgid "Right"
 msgstr "Do prawej"
 
-#: ship-today-delivery-dates.php:1318
+#: ship-today-delivery-dates.php:1338
 msgid "Restore defaults"
 msgstr "Przywróć domyślne"
 
-#: ship-today-delivery-dates.php:1323
+#: ship-today-delivery-dates.php:1343
 msgid "Preview"
 msgstr "Podgląd"
 
-#: ship-today-delivery-dates.php:1348
+#: ship-today-delivery-dates.php:1368
 msgid "Product page"
 msgstr "Strona produktu"
 
-#: ship-today-delivery-dates.php:1349
+#: ship-today-delivery-dates.php:1369
 msgid "Cart"
 msgstr "Koszyk"
 
-#: ship-today-delivery-dates.php:1353
+#: ship-today-delivery-dates.php:1373
 msgid "Above the add to cart form"
 msgstr "Nad formularzem „Dodaj do koszyka”"
 
-#: ship-today-delivery-dates.php:1354
+#: ship-today-delivery-dates.php:1374
 msgid "Below the add to cart form"
 msgstr "Pod formularzem „Dodaj do koszyka”"
 
-#: ship-today-delivery-dates.php:1355
+#: ship-today-delivery-dates.php:1375
 msgid "In the product summary (position set by the priority)"
 msgstr "W podsumowaniu produktu (miejsce ustala priorytet)"
 
-#: ship-today-delivery-dates.php:1356
+#: ship-today-delivery-dates.php:1376
 msgid "Above the cart"
 msgstr "Nad koszykiem"
 
-#: ship-today-delivery-dates.php:1357
+#: ship-today-delivery-dates.php:1377
 msgid "Above the cart totals"
 msgstr "Nad podsumowaniem koszyka"
 
-#: ship-today-delivery-dates.php:1358
+#: ship-today-delivery-dates.php:1378
 msgid "Next to the \"Proceed to checkout\" button"
 msgstr "Przy przycisku „Przejdź do płatności”"
 
-#: ship-today-delivery-dates.php:1359
+#: ship-today-delivery-dates.php:1379
 msgid "Above the checkout form"
 msgstr "Nad formularzem zamówienia"
 
-#: ship-today-delivery-dates.php:1360
+#: ship-today-delivery-dates.php:1380
 msgid "Above the order review"
 msgstr "Nad podsumowaniem zamówienia"
 
-#: ship-today-delivery-dates.php:1361
+#: ship-today-delivery-dates.php:1381
 msgid "Above the \"Place order\" button"
 msgstr "Nad przyciskiem „Złóż zamówienie”"
 
-#: ship-today-delivery-dates.php:1364
+#: ship-today-delivery-dates.php:1384
 msgid "Above the add to cart block"
 msgstr "Nad blokiem „Dodaj do koszyka”"
 
-#: ship-today-delivery-dates.php:1364
+#: ship-today-delivery-dates.php:1384
 msgid "Below the add to cart block"
 msgstr "Pod blokiem „Dodaj do koszyka”"
 
-#: ship-today-delivery-dates.php:1365
+#: ship-today-delivery-dates.php:1385
 msgid "Above the cart block"
 msgstr "Nad blokiem koszyka"
 
-#: ship-today-delivery-dates.php:1365
+#: ship-today-delivery-dates.php:1385
 msgid "Below the cart block"
 msgstr "Pod blokiem koszyka"
 
-#: ship-today-delivery-dates.php:1366
+#: ship-today-delivery-dates.php:1386
 msgid "Above the checkout block"
 msgstr "Nad blokiem checkoutu"
 
-#: ship-today-delivery-dates.php:1366
+#: ship-today-delivery-dates.php:1386
 msgid "Below the checkout block"
 msgstr "Pod blokiem checkoutu"
 
-#: ship-today-delivery-dates.php:1370
+#: ship-today-delivery-dates.php:1390
 msgid "Page"
 msgstr "Strona"
 
-#: ship-today-delivery-dates.php:1370
+#: ship-today-delivery-dates.php:1390
 msgid "Show"
 msgstr "Pokaż"
 
-#: ship-today-delivery-dates.php:1370
+#: ship-today-delivery-dates.php:1390
 msgid "Priority"
 msgstr "Priorytet"
 
-#: ship-today-delivery-dates.php:1409
+#: ship-today-delivery-dates.php:1429
 msgid "The product template uses the add to cart block, so the widget can only be placed above or below this block. The priority is not available."
 msgstr "Szablon produktu używa bloku „Dodaj do koszyka”, więc widget może stanąć tylko nad albo pod tym blokiem. Priorytet nie jest dostępny."
 
-#: ship-today-delivery-dates.php:1410
+#: ship-today-delivery-dates.php:1430
 msgid "This page uses a WooCommerce block, so the widget can only be placed above or below the whole block. The priority is not available."
 msgstr "Ta strona używa bloku WooCommerce, więc widget może stanąć tylko nad albo pod całym blokiem. Priorytet nie jest dostępny."
 
-#: ship-today-delivery-dates.php:1416
+#: ship-today-delivery-dates.php:1436
 msgid "Works next to the shortcode and independently of the ship date choice: a page with both shows two widgets. Priority: elements on the same position are shown from the lowest number. In the product summary the title has 5, the price 10, the description 20, the add to cart button 30, so 25 is above the button. Empty = a default that fits the position."
 msgstr "Działa obok shortcode i niezależnie od wyboru terminu: strona z jednym i drugim pokaże dwa widgety. Priorytet: elementy w tym samym miejscu idą od najmniejszej liczby. W podsumowaniu produktu tytuł ma 5, cena 10, opis 20, przycisk „Dodaj do koszyka” 30, więc 25 to miejsce nad przyciskiem. Puste = wartość domyślna dobrana do miejsca."
 
-#: ship-today-delivery-dates.php:1426
+#: ship-today-delivery-dates.php:1446
 msgid "Use this shortcode to display the widget (or turn on \"Automatic display\" below):"
 msgstr "Użyj tego shortcode, aby wyświetlić widget (albo włącz niżej „Automatyczne wyświetlanie”):"
 
-#: ship-today-delivery-dates.php:1429
+#: ship-today-delivery-dates.php:1449
 msgid "Place it on product pages, cart, sidebar, or anywhere you want to show the shipping countdown."
 msgstr "Umieść go na stronach produktów, w koszyku, sidebarze lub gdziekolwiek chcesz pokazać odliczanie do wysyłki."
 
 #. translators: %1$s-%5$s: shortcode attribute examples in <code>
-#: ship-today-delivery-dates.php:1435
+#: ship-today-delivery-dates.php:1455
 #, php-format
 msgid "Attributes: %1$s (list of next dates), %2$s (custom text), %3$s or %4$s, %5$s (custom CSS class)."
 msgstr "Atrybuty: %1$s (lista kolejnych terminów), %2$s (własny tekst), %3$s lub %4$s, %5$s (własna klasa CSS)."
 
-#: ship-today-delivery-dates.php:1437
+#: ship-today-delivery-dates.php:1457
 msgid "Order {cutoff_when}, we will deliver {delivery_when}."
 msgstr "Zamów {cutoff_when}, dostarczymy {delivery_when}."
 
-#: ship-today-delivery-dates.php:1440
+#: ship-today-delivery-dates.php:1460
 msgctxt "example CSS class name"
 msgid "my-class"
 msgstr "moja-klasa"
 
 #. translators: %s: link to OpenHolidays API
-#: ship-today-delivery-dates.php:1458
+#: ship-today-delivery-dates.php:1478
 #, php-format
 msgid "Public holidays are fetched from %s. Configure your country and language below."
 msgstr "Święta publiczne są pobierane z %s. Skonfiguruj swój kraj i język poniżej."
 
-#: ship-today-delivery-dates.php:1483 ship-today-delivery-dates.php:1635
-#: ship-today-delivery-dates.php:1653
+#: ship-today-delivery-dates.php:1503
+#: ship-today-delivery-dates.php:1670
+#: ship-today-delivery-dates.php:1688
 msgid "Tokens:"
 msgstr "Tokeny:"
 
-#: ship-today-delivery-dates.php:1483
+#: ship-today-delivery-dates.php:1503
 msgid "countdown"
 msgstr "odliczanie"
 
-#: ship-today-delivery-dates.php:1487
+#: ship-today-delivery-dates.php:1507
 msgid "requires the delivery setting"
 msgstr "wymaga ustawienia dostawy"
 
-#: ship-today-delivery-dates.php:1496
+#: ship-today-delivery-dates.php:1516
 msgid "Tiles with the next dates at checkout. The ship and delivery date go to the order, emails, the thank-you page, the order screen (editable) and the \"Shipping\" column in the orders list."
 msgstr "Kafelki z najbliższymi terminami w checkoucie. Data wysyłki i dostawy trafia do zamówienia, maili, strony podziękowania, panelu zamówienia (z możliwością zmiany) i kolumny \"Wysyłka\" na liście zamówień."
 
 #. translators: %s: [stdd_checkout] shortcode
-#: ship-today-delivery-dates.php:1500
+#: ship-today-delivery-dates.php:1520
 #, php-format
 msgid "Insert it with the %s shortcode (must be inside the checkout form) or automatically."
 msgstr "Wstawienie przez shortcode %s (musi być wewnątrz formularza checkoutu) albo automatycznie."
 
-#: ship-today-delivery-dates.php:1512
+#: ship-today-delivery-dates.php:1532
 msgid "Block checkout: the \"Ship date\" block is on the checkout page. You can move it in the editor like other checkout blocks."
 msgstr "Checkout blokowy: blok „Termin wysyłki” jest na stronie zamówienia. Możesz go przesuwać w edytorze jak inne bloki checkoutu."
 
-#: ship-today-delivery-dates.php:1514
+#: ship-today-delivery-dates.php:1534
 msgid "Block checkout: the \"Ship date\" block is not on the checkout page, so customers cannot choose a ship date (orders are placed without it). Add the block in the checkout page editor (inside the checkout form)."
 msgstr "Checkout blokowy: bloku „Termin wysyłki” nie ma na stronie zamówienia, więc klienci nie wybierają terminu (zamówienia przechodzą bez niego). Dodaj blok w edytorze strony zamówienia (wewnątrz formularza checkoutu)."
 
-#: ship-today-delivery-dates.php:1518
+#: ship-today-delivery-dates.php:1538
 msgid "Block checkout: the \"Ship date summary row\" block is not in the order summary, so the selected date is not shown there. Add it in the checkout page editor (inside the order summary)."
 msgstr "Checkout blokowy: bloku „Termin wysyłki: wiersz podsumowania” nie ma w podsumowaniu zamówienia, więc wybrany termin się tam nie pokazuje. Dodaj go w edytorze strony zamówienia (wewnątrz podsumowania)."
 
-#: ship-today-delivery-dates.php:1528
+#: ship-today-delivery-dates.php:1548
 msgid "Enable the ship date choice at checkout (required for products that need shipping)"
 msgstr "Włącz wybór terminu w checkoucie (pole wymagane przy produktach z wysyłką)"
 
-#: ship-today-delivery-dates.php:1539
+#: ship-today-delivery-dates.php:1559
 msgid "Position:"
 msgstr "Miejsce:"
 
-#: ship-today-delivery-dates.php:1541
+#: ship-today-delivery-dates.php:1561
 msgid "shortcode [stdd_checkout] only"
 msgstr "tylko shortcode [stdd_checkout]"
 
-#: ship-today-delivery-dates.php:1542
+#: ship-today-delivery-dates.php:1562
 msgid "automatically below the order notes"
 msgstr "automatycznie pod uwagami do zamówienia"
 
-#: ship-today-delivery-dates.php:1543
+#: ship-today-delivery-dates.php:1563
 msgid "automatically above the order review"
 msgstr "automatycznie nad podsumowaniem zamówienia"
 
-#: ship-today-delivery-dates.php:1549
+#: ship-today-delivery-dates.php:1569
 msgid "The [stdd_checkout] shortcode must be placed inside the checkout form. If it is missing or outside the form, the date field is not shown and orders are placed without a ship date."
 msgstr "Shortcode [stdd_checkout] musi być wewnątrz formularza checkoutu. Jeśli go brakuje albo jest poza formularzem, pole daty się nie pokaże, a zamówienia będą składane bez daty wysyłki."
 
-#: ship-today-delivery-dates.php:1554
+#: ship-today-delivery-dates.php:1574
 msgid "Field label:"
 msgstr "Nazwa pola:"
 
-#: ship-today-delivery-dates.php:1567
+#: ship-today-delivery-dates.php:1587
 msgid "Number of dates:"
 msgstr "Liczba terminów:"
 
-#: ship-today-delivery-dates.php:1572
+#: ship-today-delivery-dates.php:1592
 msgid "select the nearest date"
 msgstr "zaznacz najbliższy termin"
 
-#: ship-today-delivery-dates.php:1576
+#: ship-today-delivery-dates.php:1596
 msgid "Large text on the tile:"
 msgstr "Duży napis na kafelku:"
 
-#: ship-today-delivery-dates.php:1577
+#: ship-today-delivery-dates.php:1597
 msgid "delivery date"
 msgstr "data dostawy"
 
-#: ship-today-delivery-dates.php:1578
+#: ship-today-delivery-dates.php:1598
 msgid "ship date"
 msgstr "data wysyłki"
 
-#: ship-today-delivery-dates.php:1579
+#: ship-today-delivery-dates.php:1599
 msgid "Sets the default tile texts (see \"Texts\" below)."
 msgstr "Ustala domyślne teksty kafelka (patrz „Teksty” niżej)."
 
-#: ship-today-delivery-dates.php:1583
+#: ship-today-delivery-dates.php:1603
 msgid "Selection color:"
 msgstr "Kolor zaznaczenia:"
 
-#: ship-today-delivery-dates.php:1586
+#: ship-today-delivery-dates.php:1606
 msgid "(HEX, empty = dark gray)"
 msgstr "(HEX, puste = ciemnoszary)"
 
-#: ship-today-delivery-dates.php:1626
+#: ship-today-delivery-dates.php:1661
 msgid "Tile"
 msgstr "Kafelek"
 
-#: ship-today-delivery-dates.php:1628
+#: ship-today-delivery-dates.php:1663
 msgid "Large text:"
 msgstr "Duży napis:"
 
-#: ship-today-delivery-dates.php:1631
+#: ship-today-delivery-dates.php:1666
 msgid "Second line:"
 msgstr "Druga linia:"
 
-#: ship-today-delivery-dates.php:1632
+#: ship-today-delivery-dates.php:1667
 msgid "Restore default"
 msgstr "Przywróć domyślną"
 
-#: ship-today-delivery-dates.php:1634
+#: ship-today-delivery-dates.php:1669
 msgid "Large text: empty = default. Second line: empty = no second line."
 msgstr "Duży napis: puste = domyślny. Druga linia: puste = bez drugiej linii."
 
-#: ship-today-delivery-dates.php:1635
+#: ship-today-delivery-dates.php:1670
 msgid "e.g. \"Mon 02.11\""
 msgstr "np. „pn 02.11”"
 
-#: ship-today-delivery-dates.php:1636
+#: ship-today-delivery-dates.php:1671
 msgid "The screen reader label of the tile always contains the full ship and delivery date."
 msgstr "Etykieta kafelka dla czytników ekranu zawsze zawiera pełną datę wysyłki i dostawy."
 
-#: ship-today-delivery-dates.php:1638
+#: ship-today-delivery-dates.php:1673
 msgid "Rows after the order is placed (emails, thank-you page, My Account)"
 msgstr "Wiersze po złożeniu zamówienia (maile, strona podziękowania, Moje konto)"
 
-#: ship-today-delivery-dates.php:1640
+#: ship-today-delivery-dates.php:1675
 msgid "Ship date label:"
 msgstr "Etykieta daty wysyłki:"
 
-#: ship-today-delivery-dates.php:1643
+#: ship-today-delivery-dates.php:1678
 msgid "Delivery date label:"
 msgstr "Etykieta daty dostawy:"
 
-#: ship-today-delivery-dates.php:1646
+#: ship-today-delivery-dates.php:1681
 msgid "Checkout messages"
 msgstr "Komunikaty w checkoucie"
 
-#: ship-today-delivery-dates.php:1647
+#: ship-today-delivery-dates.php:1682
 msgid "No date selected:"
 msgstr "Nie wybrano terminu:"
 
-#: ship-today-delivery-dates.php:1648
+#: ship-today-delivery-dates.php:1683
 msgid "Cutoff time of the selected date has passed:"
 msgstr "Minęła godzina graniczna wybranego terminu:"
 
-#: ship-today-delivery-dates.php:1649
+#: ship-today-delivery-dates.php:1684
 msgid "Selected date is not available:"
 msgstr "Wybrany termin jest niedostępny:"
 
-#: ship-today-delivery-dates.php:1650
+#: ship-today-delivery-dates.php:1685
 msgid "Selected date closed while the page was open:"
 msgstr "Wybrany termin zamknął się przy otwartej stronie:"
 
-#: ship-today-delivery-dates.php:1651
+#: ship-today-delivery-dates.php:1686
 msgid "Selected date does not exist for the newly chosen shipping method:"
 msgstr "Wybranego terminu nie ma dla nowo wybranej metody wysyłki:"
 
-#: ship-today-delivery-dates.php:1652
+#: ship-today-delivery-dates.php:1687
 msgid "Empty = default text (shown in the field), translated to the store language."
 msgstr "Puste = tekst domyślny (widoczny w polu), przetłumaczony na język sklepu."
 
-#: ship-today-delivery-dates.php:1653
+#: ship-today-delivery-dates.php:1688
 msgid "field name"
 msgstr "nazwa pola"
 
-#: ship-today-delivery-dates.php:1653
+#: ship-today-delivery-dates.php:1688
 msgid "date, e.g. \"Tue 03.11\""
 msgstr "termin, np. „wt 03.11”"
 
-#: ship-today-delivery-dates.php:1653
+#: ship-today-delivery-dates.php:1688
 msgid "newly selected date"
 msgstr "nowo zaznaczony termin"
 
-#: ship-today-delivery-dates.php:1686
+#: ship-today-delivery-dates.php:1721
 msgid "Row with the date in the order summary at checkout"
 msgstr "Wiersz z terminem w podsumowaniu zamówienia w checkoucie"
 
-#: ship-today-delivery-dates.php:1686
+#: ship-today-delivery-dates.php:1721
 msgid "The selected date as a row in the order summary: in the classic checkout in the order review table, in the block checkout as the \"Ship date summary row\" block."
 msgstr "Wybrany termin jako wiersz w podsumowaniu zamówienia: w klasycznym checkoucie w tabeli podsumowania, w blokowym jako blok „Termin wysyłki: wiersz podsumowania”."
 
-#: ship-today-delivery-dates.php:1689
+#: ship-today-delivery-dates.php:1724
 msgid "\"Ship date\" and \"Planned delivery\" rows after the order is placed"
 msgstr "Wiersze „Data wysyłki” i „Planowana dostawa” po złożeniu zamówienia"
 
-#: ship-today-delivery-dates.php:1689
+#: ship-today-delivery-dates.php:1724
 msgid "Thank-you page, order emails (customer and admin) and My Account."
 msgstr "Strona podziękowania, maile zamówienia (do klienta i do sklepu) i Moje konto."
 
-#: ship-today-delivery-dates.php:1692
+#: ship-today-delivery-dates.php:1727
 msgid "Change the ship date in the order edit screen"
 msgstr "Zmiana daty wysyłki w panelu zamówienia"
 
-#: ship-today-delivery-dates.php:1692
+#: ship-today-delivery-dates.php:1727
 msgid "Date field in the order admin; the delivery date is recalculated and an order note is added. Off: the dates are shown read-only."
 msgstr "Pole daty w panelu zamówienia; data dostawy jest przeliczana, a do zamówienia trafia notatka. Wyłączone: daty są tylko do odczytu."
 
-#: ship-today-delivery-dates.php:1695
+#: ship-today-delivery-dates.php:1730
 msgid "\"Shipping\" column in the orders list"
 msgstr "Kolumna „Wysyłka” na liście zamówień"
 
-#: ship-today-delivery-dates.php:1695
+#: ship-today-delivery-dates.php:1730
 msgid "Column with sorting and a ship date filter in WooCommerce → Orders."
 msgstr "Kolumna z sortowaniem i filtrem daty wysyłki w WooCommerce → Zamówienia."
 
-#: ship-today-delivery-dates.php:1697
+#: ship-today-delivery-dates.php:1732
 msgid "Show dates of existing orders also when the module is disabled"
 msgstr "Pokazuj daty istniejących zamówień także przy wyłączonym module"
 
-#: ship-today-delivery-dates.php:1697
+#: ship-today-delivery-dates.php:1732
 msgid "Orders keep their dates when you turn the module off. On: they are still shown in emails, on the thank-you page, in My Account, in the order admin (read-only) and in the orders list, according to the options above. Off: they are hidden until the module is enabled again."
 msgstr "Po wyłączeniu modułu zamówienia zachowują swoje daty. Włączone: daty dalej widać w mailach, na stronie podziękowania, w Moim koncie, w panelu zamówienia (tylko do odczytu) i na liście zamówień, zgodnie z opcjami wyżej. Wyłączone: są ukryte do ponownego włączenia modułu."
 
-#: ship-today-delivery-dates.php:1702
+#: ship-today-delivery-dates.php:1737
 msgid "Download holidays automatically"
 msgstr "Pobieraj święta automatycznie"
 
-#: ship-today-delivery-dates.php:1702
+#: ship-today-delivery-dates.php:1737
 msgid "Connects to OpenHolidays API right after activation, about every 4 months and after changing the country, language or region. Off: holidays are downloaded only with the \"Fetch holidays now\" button below."
 msgstr "Łączy się z OpenHolidays API zaraz po aktywacji, mniej więcej co 4 miesiące i po zmianie kraju, języka lub regionu. Wyłączone: święta pobiera tylko przycisk „Pobierz święta teraz” niżej."
 
-#: ship-today-delivery-dates.php:1707
+#: ship-today-delivery-dates.php:1742
 msgid "Purge the page cache at each cutoff time"
 msgstr "Czyść cache stron o każdej godzinie granicznej"
 
-#: ship-today-delivery-dates.php:1707
+#: ship-today-delivery-dates.php:1742
 msgid "Only with LiteSpeed Cache or a hooked stdd_purge_cache action: a WP-Cron event at each cutoff time, so cached pages get a fresh start text. The cache is still purged after saving the settings."
 msgstr "Tylko z LiteSpeed Cache albo podpiętą akcją stdd_purge_cache: zdarzenie WP-Cron o każdej godzinie granicznej, żeby strony z cache miały aktualny tekst startowy. Po zapisie ustawień cache i tak jest czyszczony."
 
-#: ship-today-delivery-dates.php:1708
+#: ship-today-delivery-dates.php:1743
 msgid "Test mode ?stdd_now="
 msgstr "Tryb testowy ?stdd_now="
 
-#: ship-today-delivery-dates.php:1708
+#: ship-today-delivery-dates.php:1743
 msgid "Shop managers can open the shop at another time with the test link shown under the preview of upcoming dates."
 msgstr "Menedżerowie sklepu mogą otworzyć sklep w innym momencie linkiem testowym widocznym pod podglądem najbliższych terminów."
 
-#: ship-today-delivery-dates.php:1709
+#: ship-today-delivery-dates.php:1744
 msgid "WPML: translate the widget texts"
 msgstr "WPML: tłumaczenie tekstów widgetu"
 
-#: ship-today-delivery-dates.php:1709
+#: ship-today-delivery-dates.php:1744
 msgid "With WPML active: the four widget texts are registered as strings when saving and shown translated. Off: the texts are shown as saved."
 msgstr "Przy aktywnym WPML: cztery teksty widgetu są rejestrowane jako stringi przy zapisie i pokazywane w tłumaczeniu. Wyłączone: teksty są pokazywane tak, jak zapisano."
 
-#: ship-today-delivery-dates.php:1719
+#: ship-today-delivery-dates.php:1754
 msgid "Ship today: countdown to today's cutoff time, separate texts after it and on non-shipping days"
 msgstr "Wysyłka dziś: odliczanie do dzisiejszej godziny granicznej, po niej i w dni bez wysyłki osobne teksty"
 
-#: ship-today-delivery-dates.php:1724
+#: ship-today-delivery-dates.php:1759
 msgid "Next date: always a countdown to the nearest cutoff time and one text with dates (e.g. shipping twice a week)"
 msgstr "Najbliższy termin: zawsze odliczanie do najbliższej godziny granicznej i jeden tekst z datami (np. wysyłka 2 razy w tygodniu)"
 
-#: ship-today-delivery-dates.php:1733
+#: ship-today-delivery-dates.php:1768
 msgid "The cutoff time belongs to the ship day. Example: shipping on Monday, 20:00, \"the day before\" = orders until Sunday 20:00 are shipped on Monday."
 msgstr "Godzina graniczna dotyczy dnia wysyłki. Przykład: wysyłka w poniedziałek, 20:00, \"dzień wcześniej\" = zamówienia do niedzieli 20:00 jadą w poniedziałek."
 
-#: ship-today-delivery-dates.php:1742
+#: ship-today-delivery-dates.php:1777
 msgid "Monday"
 msgstr "Poniedziałek"
 
-#: ship-today-delivery-dates.php:1743
+#: ship-today-delivery-dates.php:1778
 msgid "Tuesday"
 msgstr "Wtorek"
 
-#: ship-today-delivery-dates.php:1744
+#: ship-today-delivery-dates.php:1779
 msgid "Wednesday"
 msgstr "Środa"
 
-#: ship-today-delivery-dates.php:1745
+#: ship-today-delivery-dates.php:1780
 msgid "Thursday"
 msgstr "Czwartek"
 
-#: ship-today-delivery-dates.php:1746
+#: ship-today-delivery-dates.php:1781
 msgid "Friday"
 msgstr "Piątek"
 
-#: ship-today-delivery-dates.php:1747
+#: ship-today-delivery-dates.php:1782
 msgid "Saturday"
 msgstr "Sobota"
 
-#: ship-today-delivery-dates.php:1748
+#: ship-today-delivery-dates.php:1783
 msgid "Sunday"
 msgstr "Niedziela"
 
-#: ship-today-delivery-dates.php:1750
+#: ship-today-delivery-dates.php:1785
 msgid "same day"
 msgstr "tego samego dnia"
 
-#: ship-today-delivery-dates.php:1750
+#: ship-today-delivery-dates.php:1785
 msgid "the day before"
 msgstr "dzień wcześniej"
 
 #. translators: %d: number of days (2-6) the cutoff time falls before the ship day
-#: ship-today-delivery-dates.php:1753
+#: ship-today-delivery-dates.php:1788
 #, php-format
 msgid "%d day earlier"
 msgid_plural "%d days earlier"
@@ -1106,58 +1129,58 @@ msgstr[0] "%d dzień wcześniej"
 msgstr[1] "%d dni wcześniej"
 msgstr[2] "%d dni wcześniej"
 
-#: ship-today-delivery-dates.php:1761
+#: ship-today-delivery-dates.php:1796
 msgid "Day"
 msgstr "Dzień"
 
-#: ship-today-delivery-dates.php:1762
+#: ship-today-delivery-dates.php:1797
 msgid "Shipping"
 msgstr "Wysyłka"
 
-#: ship-today-delivery-dates.php:1763
+#: ship-today-delivery-dates.php:1798
 msgid "Cutoff time"
 msgstr "Godzina graniczna"
 
-#: ship-today-delivery-dates.php:1764
+#: ship-today-delivery-dates.php:1799
 msgid "Cutoff time falls"
 msgstr "Godzina graniczna wypada"
 
-#: ship-today-delivery-dates.php:1807
+#: ship-today-delivery-dates.php:1842
 msgid "delivery day(s) after shipping"
 msgstr "dzień/dni doręczeń po wysyłce"
 
-#: ship-today-delivery-dates.php:1809
+#: ship-today-delivery-dates.php:1844
 msgid "(0 = do not show the delivery date)"
 msgstr "(0 = nie pokazuj daty dostawy)"
 
-#: ship-today-delivery-dates.php:1812
+#: ship-today-delivery-dates.php:1847
 msgid "Days without deliveries:"
 msgstr "Dni bez doręczeń:"
 
-#: ship-today-delivery-dates.php:1820
+#: ship-today-delivery-dates.php:1855
 msgid "Public holidays are always skipped when counting the delivery date."
 msgstr "Święta państwowe są zawsze pomijane przy liczeniu dostawy."
 
-#: ship-today-delivery-dates.php:1855
+#: ship-today-delivery-dates.php:1894
 msgid "Based on the saved settings and fetched holidays."
 msgstr "Na podstawie zapisanych ustawień i pobranych świąt."
 
-#: ship-today-delivery-dates.php:1858
+#: ship-today-delivery-dates.php:1897
 msgid "To test another moment, turn on test mode in the advanced settings."
 msgstr "Aby sprawdzić inny moment, włącz tryb testowy w ustawieniach zaawansowanych."
 
 #. translators: %s: link to the shop with the test time
-#: ship-today-delivery-dates.php:1863
+#: ship-today-delivery-dates.php:1902
 #, php-format
 msgid "Test another moment: %s. Change stdd_now in the address to pick the time. The link works only for you, for about a day."
 msgstr "Sprawdź inny moment: %s. Zmień stdd_now w adresie, aby wybrać czas. Link działa tylko dla Ciebie, przez około dobę."
 
-#: ship-today-delivery-dates.php:1864
+#: ship-today-delivery-dates.php:1903
 msgid "open the shop"
 msgstr "otwórz sklep"
 
 #. translators: %d: number of days searched
-#: ship-today-delivery-dates.php:1878
+#: ship-today-delivery-dates.php:1917
 #, php-format
 msgid "No dates in the next %d day. Check the shipping days."
 msgid_plural "No dates in the next %d days. Check the shipping days."
@@ -1165,176 +1188,177 @@ msgstr[0] "Brak terminów w najbliższym %d dniu. Sprawdź dni wysyłki."
 msgstr[1] "Brak terminów w najbliższych %d dniach. Sprawdź dni wysyłki."
 msgstr[2] "Brak terminów w najbliższych %d dniach. Sprawdź dni wysyłki."
 
-#: ship-today-delivery-dates.php:1884
+#: ship-today-delivery-dates.php:1923
 msgid "Orders until"
 msgstr "Zamówienia do"
 
-#: ship-today-delivery-dates.php:1915
+#: ship-today-delivery-dates.php:1954
 msgid "No shipping methods in WooCommerce shipping zones."
 msgstr "Brak metod wysyłki w strefach wysyłki WooCommerce."
 
-#: ship-today-delivery-dates.php:1919
+#: ship-today-delivery-dates.php:1958
 msgid "Different shipping days and cutoff times for a shipping method (e.g. parcel lockers until 15:00, courier until 13:00). Without own times the method uses the table in Settings. Holidays, excluded dates and days without deliveries are shared."
 msgstr "Inne dni wysyłki i godziny graniczne dla metody wysyłki (np. paczkomaty do 15:00, kurier do 13:00). Metoda bez własnych godzin używa tabeli z sekcji Ustawienia. Święta, daty wykluczone i dni bez doręczeń są wspólne."
 
-#: ship-today-delivery-dates.php:1933
+#: ship-today-delivery-dates.php:1972
 msgid "own times"
 msgstr "własne godziny"
 
-#: ship-today-delivery-dates.php:1939
+#: ship-today-delivery-dates.php:1978
 msgid "Own shipping days and cutoff times for this method"
 msgstr "Własne dni wysyłki i godziny graniczne dla tej metody"
 
-#: ship-today-delivery-dates.php:1944
+#: ship-today-delivery-dates.php:1983
 msgid "Delivery days after shipping:"
 msgstr "Dni dostawy po wysyłce:"
 
-#: ship-today-delivery-dates.php:1948
+#: ship-today-delivery-dates.php:1987
 msgid "empty = as in \"Delivery\""
 msgstr "puste = jak w „Dostawa”"
 
-#: ship-today-delivery-dates.php:2008
+#: ship-today-delivery-dates.php:2047
 msgid "Two-letter ISO 3166-1 country code. Examples: PL (Poland), DE (Germany), CZ (Czech Republic), FR (France), GB (United Kingdom)."
 msgstr "Dwuliterowy kod kraju ISO 3166-1. Przykłady: PL (Polska), DE (Niemcy), CZ (Czechy), FR (Francja), GB (Wielka Brytania)."
 
-#: ship-today-delivery-dates.php:2009
+#: ship-today-delivery-dates.php:2048
 msgid "See supported countries"
 msgstr "Zobacz obsługiwane kraje"
 
-#: ship-today-delivery-dates.php:2021
+#: ship-today-delivery-dates.php:2060
 msgid "Two-letter ISO 639-1 language code for holiday names. Examples: PL (Polish), DE (German), EN (English), FR (French)."
 msgstr "Dwuliterowy kod języka ISO 639-1 dla nazw świąt. Przykłady: PL (polski), DE (niemiecki), EN (angielski), FR (francuski)."
 
-#: ship-today-delivery-dates.php:2035
+#: ship-today-delivery-dates.php:2074
 msgid "Optional ISO 3166-2 region code, e.g. DE-BY. Empty: only nationwide holidays. With a region, its regional holidays also block shipping."
 msgstr "Opcjonalny kod regionu ISO 3166-2, np. DE-BY. Puste: tylko święta ogólnokrajowe. Z regionem wysyłkę blokują też jego święta regionalne."
 
-#: ship-today-delivery-dates.php:2039
+#: ship-today-delivery-dates.php:2078
 msgid "Region codes for this country"
 msgstr "Kody regionów dla tego kraju"
 
-#: ship-today-delivery-dates.php:2065
+#: ship-today-delivery-dates.php:2104
 msgid "No holidays found. Click \"Fetch holidays now\" at the bottom of this page."
 msgstr "Nie znaleziono świąt. Kliknij \"Pobierz święta teraz\" na dole tej strony."
 
 #. translators: %d: year
-#: ship-today-delivery-dates.php:2074
+#: ship-today-delivery-dates.php:2113
 #, php-format
 msgid "No holidays for %d. Click \"Fetch holidays now\" at the bottom of the page."
 msgstr "Brak świąt na %d r. Kliknij \"Pobierz święta\" na dole strony."
 
-#: ship-today-delivery-dates.php:2082
+#: ship-today-delivery-dates.php:2121
 msgid "Ignore"
 msgstr "Ignoruj"
 
-#: ship-today-delivery-dates.php:2083
+#: ship-today-delivery-dates.php:2122
 msgid "Date"
 msgstr "Data"
 
-#: ship-today-delivery-dates.php:2084
+#: ship-today-delivery-dates.php:2123
 msgid "Holiday name"
 msgstr "Nazwa święta"
 
-#: ship-today-delivery-dates.php:2100
+#: ship-today-delivery-dates.php:2139
 msgid "Check to IGNORE this holiday (shipping will be available)"
 msgstr "Zaznacz, aby ZIGNOROWAĆ to święto (wysyłka będzie dostępna)"
 
-#: ship-today-delivery-dates.php:2108
+#: ship-today-delivery-dates.php:2147
 msgid "Check holidays to IGNORE them (shipping will be available on these days). Unchecked holidays block shipping."
 msgstr "Zaznacz święta, aby je ZIGNOROWAĆ (wysyłka będzie dostępna w te dni). Niezaznaczone święta blokują wysyłkę."
 
-#: ship-today-delivery-dates.php:2124
+#: ship-today-delivery-dates.php:2163
 msgid "Disabled (widget completely hidden)"
 msgstr "Wyłączony (widget całkowicie ukryty)"
 
-#: ship-today-delivery-dates.php:2129
+#: ship-today-delivery-dates.php:2168
 msgid "Always visible"
 msgstr "Zawsze widoczny"
 
-#: ship-today-delivery-dates.php:2134
+#: ship-today-delivery-dates.php:2173
 msgid "Only before cutoff time (hide after cutoff)"
 msgstr "Tylko przed godziną graniczną (ukryj po cutoff)"
 
-#: ship-today-delivery-dates.php:2139
+#: ship-today-delivery-dates.php:2178
 msgid "Only"
 msgstr "Tylko"
 
-#: ship-today-delivery-dates.php:2141
+#: ship-today-delivery-dates.php:2180
 msgid "hour(s) before cutoff"
 msgstr "godzin(y) przed cutoff"
 
-#: ship-today-delivery-dates.php:2144
+#: ship-today-delivery-dates.php:2183
 msgid "Control when the widget is displayed to customers."
 msgstr "Kontroluj, kiedy widget jest wyświetlany klientom."
 
-#: ship-today-delivery-dates.php:2144
+#: ship-today-delivery-dates.php:2183
 msgid "In \"next date\" mode, \"only before cutoff time\" works like \"always\"."
 msgstr "W trybie \"najbliższy termin\" opcja \"tylko przed godziną graniczną\" działa jak \"zawsze\"."
 
-#: ship-today-delivery-dates.php:2162
+#: ship-today-delivery-dates.php:2201
 msgid "Hours label:"
 msgstr "Etykieta godzin:"
 
-#: ship-today-delivery-dates.php:2170
+#: ship-today-delivery-dates.php:2209
 msgid "Minutes label:"
 msgstr "Etykieta minut:"
 
-#: ship-today-delivery-dates.php:2178
+#: ship-today-delivery-dates.php:2217
 msgid "Seconds label:"
 msgstr "Etykieta sekund:"
 
-#: ship-today-delivery-dates.php:2188
+#: ship-today-delivery-dates.php:2227
 msgid "Show seconds in countdown"
 msgstr "Pokazuj sekundy w odliczaniu"
 
-#: ship-today-delivery-dates.php:2194
+#: ship-today-delivery-dates.php:2233
 msgid "Examples: \"1h 30min 10s\" or \"01:30\" (without seconds). Leave label empty to hide it completely."
 msgstr "Przykłady: \"1h 30min 10s\" lub \"01:30\" (bez sekund). Pozostaw etykietę pustą, aby całkowicie ją ukryć."
 
 #. translators: %1$s: "1 day", %2$s: "3 days"
-#: ship-today-delivery-dates.php:2198
+#: ship-today-delivery-dates.php:2237
 #, php-format
 msgid "Above 24 hours the countdown also shows days (\"%1$s\", \"%2$s\")."
 msgstr "Powyżej doby odliczanie pokazuje też dni (\"%1$s\", \"%2$s\")."
 
 #. translators: %s: example text with tokens
-#: ship-today-delivery-dates.php:2215
+#: ship-today-delivery-dates.php:2254
 #, php-format
 msgid "E.g. \"%s\""
 msgstr "Np. \"%s\""
 
 #. translators: %s: example text with tokens
-#: ship-today-delivery-dates.php:2215
+#: ship-today-delivery-dates.php:2254
 msgid "Order {cutoff_when}, we will deliver {delivery_when}. Time left: {countdown}"
 msgstr "Zamów {cutoff_when}, dostarczymy {delivery_when}. Zostało: {countdown}"
 
-#: ship-today-delivery-dates.php:2226 ship-today-delivery-dates.php:2240
-#: ship-today-delivery-dates.php:2254
+#: ship-today-delivery-dates.php:2265
+#: ship-today-delivery-dates.php:2279
+#: ship-today-delivery-dates.php:2293
 msgid "\"Ship today\" mode."
 msgstr "Tryb \"wysyłka dziś\"."
 
-#: ship-today-delivery-dates.php:2226
+#: ship-today-delivery-dates.php:2265
 msgid "Available token: {countdown}"
 msgstr "Dostępny token: {countdown}"
 
-#: ship-today-delivery-dates.php:2237
+#: ship-today-delivery-dates.php:2276
 msgid "Show this message after cutoff time"
 msgstr "Pokaż tę wiadomość po godzinie granicznej"
 
-#: ship-today-delivery-dates.php:2240
+#: ship-today-delivery-dates.php:2279
 msgid "If disabled, the widget will be hidden after cutoff time."
 msgstr "Jeśli wyłączone, widget będzie ukryty po godzinie granicznej."
 
-#: ship-today-delivery-dates.php:2251
+#: ship-today-delivery-dates.php:2290
 msgid "Show this message on non-shipping days"
 msgstr "Pokaż tę wiadomość w dni bez wysyłki"
 
-#: ship-today-delivery-dates.php:2254
+#: ship-today-delivery-dates.php:2293
 msgid "If disabled, the widget will be hidden on weekends, holidays, and excluded dates."
 msgstr "Jeśli wyłączone, widget będzie ukryty w weekendy, święta i wykluczone daty."
 
 #. translators: %d: number of days in the countdown, e.g. "3 days 05h 12min"
-#: ship-today-delivery-dates.php:2710
+#: ship-today-delivery-dates.php:2754
 #, php-format
 msgid "%d day"
 msgid_plural "%d days"
@@ -1352,12 +1376,14 @@ msgctxt "block description"
 msgid "The ship date selected in the \"Ship date\" block, as a row in the order summary. Added below the shipping row once; you can move or remove it."
 msgstr "Termin wybrany w bloku „Termin wysyłki” jako wiersz w podsumowaniu zamówienia. Wstawiany raz pod wierszem wysyłki; można go przesunąć albo usunąć."
 
-#: assets/blocks/ship-date-row/block.json assets/blocks/ship-date/block.json
+#: assets/blocks/ship-date-row/block.json
+#: assets/blocks/ship-date/block.json
 msgctxt "block keyword"
 msgid "ship"
 msgstr "wysyłka"
 
-#: assets/blocks/ship-date-row/block.json assets/blocks/ship-date/block.json
+#: assets/blocks/ship-date-row/block.json
+#: assets/blocks/ship-date/block.json
 msgctxt "block keyword"
 msgid "delivery"
 msgstr "dostawa"
@@ -1383,63 +1409,63 @@ msgid "date"
 msgstr "termin"
 
 #. translators: orders list filter, the nearest ship date. %s: option text, e.g. "Shipping: Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1144
+#: includes/class-stdd-checkout.php:1272
 #, php-format
 msgid "%s (nearest)"
 msgstr "%s (najbliższa)"
 
 #. translators: orders list filter, a date from the "Excluded dates" setting. %s: option text, e.g. "Shipping: Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1148
+#: includes/class-stdd-checkout.php:1276
 #, php-format
 msgid "%s (excluded date)"
 msgstr "%s (data wykluczona)"
 
-#: ship-today-delivery-dates.php:730
+#: ship-today-delivery-dates.php:746
 msgid "Order limit"
 msgstr "Limit zamówień"
 
-#: ship-today-delivery-dates.php:1597
+#: ship-today-delivery-dates.php:1617
 msgid "Maximum orders per ship day:"
 msgstr "Maksymalna liczba zamówień na dzień wysyłki:"
 
-#: ship-today-delivery-dates.php:1600
+#: ship-today-delivery-dates.php:1620
 msgid "(0 = no limit)"
 msgstr "(0 = bez limitu)"
 
-#: ship-today-delivery-dates.php:1602
+#: ship-today-delivery-dates.php:1622
 msgid "A day that reaches the limit disappears from the checkout tiles and the widget moves on to the next date. Cancelled, refunded and failed orders are not counted. A date set by hand in the order edit screen is not checked against the limit."
 msgstr "Dzień, który osiągnie limit, znika z kafelków w checkoucie, a widget przechodzi do następnego terminu. Zamówienia anulowane, zwrócone i nieudane nie są liczone. Data ustawiona ręcznie na ekranie edycji zamówienia nie jest sprawdzana z limitem."
 
-#: includes/class-stdd-checkout.php:205
+#: includes/class-stdd-checkout.php:230
 msgid "The shop is busy right now. Please place your order again."
 msgstr "Sklep jest chwilowo zajęty. Złóż zamówienie ponownie."
 
-#: ship-today-delivery-dates.php:708
+#: ship-today-delivery-dates.php:724
 msgid "Extra shipping days"
 msgstr "Dodatkowe dni wysyłki"
 
-#: ship-today-delivery-dates.php:1832
+#: ship-today-delivery-dates.php:1867
 msgid "Enter dates in dd-mm-yyyy format, one per line or comma-separated. A range such as 24-12-2026 - 02-01-2027 excludes both dates and every day between them (at most 366 days). These dates are excluded even if they are weekdays."
 msgstr "Wpisz daty w formacie dd-mm-rrrr, po jednej w linii lub po przecinku. Zakres, np. 24-12-2026 - 02-01-2027, wyklucza obie daty i wszystkie dni między nimi (najwyżej 366 dni). Te daty są wykluczone, nawet jeśli są dniami roboczymi."
 
-#: ship-today-delivery-dates.php:1843
+#: ship-today-delivery-dates.php:1878
 msgid "One date per line or comma-separated: dd-mm-yyyy HH:MM, where the time is the cutoff on the same day. Without a time, 12:00 is used. We ship on these days even if the weekday is not a shipping day or it is a holiday. A date also listed in excluded dates stays excluded. Delivery days do not change. Shared by all shipping methods."
 msgstr "Po jednej dacie w linii lub po przecinku: dd-mm-rrrr GG:MM, gdzie godzina to godzina graniczna tego samego dnia. Bez godziny przyjmowana jest 12:00. W te dni wysyłamy, nawet gdy ich dzień tygodnia nie jest dniem wysyłki albo wypada święto. Data wpisana też w datach wykluczonych pozostaje wykluczona. Dni doręczeń się nie zmieniają. Wspólne dla wszystkich metod wysyłki."
 
 #. translators: %s: comma-separated list of the entries as typed
-#: ship-today-delivery-dates.php:640
+#: ship-today-delivery-dates.php:656
 #, php-format
 msgid "Excluded dates: these entries were skipped, so they exclude nothing: %s"
 msgstr "Daty wykluczone: te wpisy pominięto, więc niczego nie wykluczają: %s"
 
 #. translators: %s: comma-separated list of the entries as typed
-#: ship-today-delivery-dates.php:642
+#: ship-today-delivery-dates.php:658
 #, php-format
 msgid "Extra shipping days: these entries were skipped and not saved: %s"
 msgstr "Dodatkowe dni wysyłki: te wpisy pominięto i nie zostały zapisane: %s"
 
 #. translators: weekday with its date, for a day a week or more ahead. %1$s: weekday in the form the sentence needs, e.g. "on Monday", %2$s: date, e.g. "01.03"
-#: includes/class-stdd-schedule.php:140
+#: includes/class-stdd-schedule.php:142
 #, php-format
 msgctxt "weekday with date"
 msgid "%1$s, %2$s"
@@ -1497,7 +1523,7 @@ msgid "No more shipping today"
 msgstr "Dziś już nie wysyłamy"
 
 #. translators: orders list filter, today closed with the "No more shipping today" button. %s: option text, e.g. "Shipping: Mon 09.11.2026"
-#: includes/class-stdd-checkout.php:1151
+#: includes/class-stdd-checkout.php:1279
 #, php-format
 msgid "%s (closed today)"
 msgstr "%s (dzisiaj zamknięte)"
@@ -1506,12 +1532,12 @@ msgstr "%s (dzisiaj zamknięte)"
 msgid "This page was out of date, so nothing was changed. Click the button again."
 msgstr "Ta strona była nieaktualna, więc nic się nie zmieniło. Kliknij przycisk ponownie."
 
-#: includes/class-stdd-checkout.php:618
+#: includes/class-stdd-checkout.php:659
 msgid "Fully booked"
 msgstr "Brak miejsc"
 
 #. translators: %d: free places on a ship day before it reaches the order limit
-#: includes/class-stdd-schedule.php:488
+#: includes/class-stdd-schedule.php:489
 #, php-format
 msgid "%d place left"
 msgid_plural "%d places left"
@@ -1519,22 +1545,22 @@ msgstr[0] "Zostało %d miejsce"
 msgstr[1] "Zostały %d miejsca"
 msgstr[2] "Zostało %d miejsc"
 
-#: ship-today-delivery-dates.php:1614
+#: ship-today-delivery-dates.php:1625
 msgid "Show the number of free places from:"
 msgstr "Pokazuj liczbę wolnych miejsc od:"
 
-#: ship-today-delivery-dates.php:1617
+#: ship-today-delivery-dates.php:1628
 msgid "(0 = never)"
 msgstr "(0 = nigdy)"
 
-#: ship-today-delivery-dates.php:1623
+#: ship-today-delivery-dates.php:1634
 msgid "Show full days as unavailable"
 msgstr "Pokazuj pełne dni jako niedostępne"
 
-#: ship-today-delivery-dates.php:1626
+#: ship-today-delivery-dates.php:1637
 msgid "A full day stays on the checkout tiles, greyed out and marked \"Fully booked\". The widget still skips it."
 msgstr "Pełny dzień zostaje na kafelkach, wyszarzony i oznaczony „Brak miejsc”. Widget nadal go pomija."
 
-#: ship-today-delivery-dates.php:1619
+#: ship-today-delivery-dates.php:1630
 msgid "A tile gets a line such as \"3 places left\" when no more places than this are free; a number equal to the limit or higher shows it always. Widget texts can use {places_left}; it is often empty, so put it at the end of a text as a separate sentence. Needs a limit above 0."
 msgstr "Kafelek dostaje dopisek, np. „Zostały 3 miejsca”, gdy wolnych miejsc jest nie więcej niż ta liczba; liczba równa limitowi lub większa oznacza, że dopisek jest zawsze. W tekstach widgetu można użyć {places_left}; token bywa pusty, więc najlepiej dać go na końcu tekstu jako osobne zdanie. Wymaga limitu większego od 0."

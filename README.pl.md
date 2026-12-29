@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/wersja-1.1.0-orange" alt="Wersja 1.1.0">
+  <img src="https://img.shields.io/badge/wersja-1.2.0-orange" alt="Wersja 1.2.0">
   <img src="https://img.shields.io/badge/WordPress-6.8%2B-21759b?logo=wordpress&logoColor=white" alt="WordPress 6.8+">
   <img src="https://img.shields.io/badge/WooCommerce-9.4%2B-96588a?logo=woocommerce&logoColor=white" alt="WooCommerce 9.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white" alt="PHP 7.4+">
@@ -662,6 +662,23 @@ ship-today-delivery-dates/
 - **Płatnie:** konfiguracja pod sklep, dopasowanie do motywu, integracje z przewoźnikami i zmiany na zamówienie: [ms-m.pl](https://ms-m.pl).
 
 ## Changelog
+
+### 1.2.0
+
+- Nowość: wykluczone daty mogą być zakresami, np. przerwa świąteczna od 24-12-2026 do 02-01-2027.
+- Nowość: dodatkowe dni wysyłki z własną godziną graniczną, np. pracująca sobota.
+- Nowość: przycisk „Dziś już nie wysyłamy” na liście zamówień i w ustawieniach. Zamyka bieżący dzień do północy, można go otworzyć ponownie.
+- Nowość: „Zostały 3 miejsca” na kafelkach przy limicie zamówień oraz token `{places_left}` w tekstach widgetu. Domyślnie wyłączone.
+- Nowość: pełne dni mogą zostać na kafelkach, wyszarzone z napisem „Brak miejsc”, zamiast znikać. Domyślnie wyłączone.
+- Nowość: REST API zamówień WooCommerce i webhooki zawierają datę wysyłki i dostawy. Listę w API można filtrować i sortować po dacie wysyłki.
+- Otwarty checkout dostaje nowe kafelki, gdy zamówienie zostaje odrzucone, bo dzień przestał być dostępny, a przy limicie także gdy dzień się zapełnił.
+- Dzień tygodnia za tydzień lub później jest pokazywany z datą. Po przerwie dłuższej niż 42 dni sklep proponuje pierwsze terminy po niej.
+- Nieistniejące wykluczone daty są pomijane, a przy zapisie ustawień wypisywane.
+- Poprawka: przy HPOS listę zamówień dało się sortować po dacie wysyłki tylko malejąco.
+- Poprawka: przy limicie zamówień odrzucona płatność i zmiana koszyka mogły dać jedno zamówienie ponad limit.
+- Przy limicie nieopłacone zamówienie trzyma miejsce do opłacenia lub anulowania. Klient po zmianie koszyka może zobaczyć, że ostatnie miejsce zajęło jego własne zamówienie. Bez zarządzania stanami WooCommerce nie anuluje nieopłaconych zamówień samo.
+- Poprawka: polskie i niemieckie tłumaczenia są teraz w paczce wtyczki.
+- Sprawdzone z WordPress 7.2 i WooCommerce 11.4.
 
 ### 1.1.0
 
