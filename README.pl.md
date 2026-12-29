@@ -41,7 +41,7 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
   </tr>
   <tr>
     <td valign="top"><img src=".wordpress-org/pl/screenshot-3.png" alt="Kafelki terminów w checkoucie"></td>
-    <td valign="top"><img src=".wordpress-org/pl/screenshot-6.png" alt="Lista zamówień z kolumną Wysyłka"></td>
+    <td valign="top"><img src=".wordpress-org/pl/screenshot-6.png" alt="Lista zamówień z kolumną Wysyłka i przyciskiem Dziś już nie wysyłamy"></td>
   </tr>
 </table>
 
@@ -52,13 +52,13 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 <details>
 <summary>Ustawienia: dni wysyłki, automatyczne wyświetlanie, metody wysyłki i Checkout</summary>
 
-<p align="center"><img src=".wordpress-org/pl/screenshot-4.png" alt="Ustawienia dni wysyłki i najbliższe terminy" width="820"></p>
+<p align="center"><img src=".wordpress-org/pl/screenshot-4.png" alt="Dni wysyłki, zakresy dat wykluczonych, dodatkowe dni wysyłki i najbliższe terminy" width="820"></p>
 
 <p align="center"><img src=".wordpress-org/pl/screenshot-7.png" alt="Automatyczne wyświetlanie widgetu: strona, miejsce i priorytet" width="820"></p>
 
 <p align="center"><img src=".wordpress-org/pl/screenshot-9.png" alt="Sekcja Metody wysyłki z własnymi godzinami i najbliższymi terminami" width="820"></p>
 
-<p align="center"><img src=".wordpress-org/pl/screenshot-8.png" alt="Sekcja Checkout z kafelkami, tekstami i datami w zamówieniach" width="820"></p>
+<p align="center"><img src=".wordpress-org/pl/screenshot-8.png" alt="Sekcja Checkout z kafelkami, limitem zamówień, tekstami i datami w zamówieniach" width="820"></p>
 
 </details>
 
@@ -80,6 +80,8 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
   za dużo pracy), a **Otwórz dzisiaj ponownie** to cofa. Dzisiaj działa wtedy jak data wykluczona, a zamknięcie samo wygasa o północy
   (strefa czasowa sklepu). Zamówienia już złożone na dziś zostają bez zmian; widać ich liczbę i link do nich.
 
+  <img src=".wordpress-org/pl/screenshot-11.png" alt="Lista zamówień po zamknięciu dnia: komunikat z liczbą zamówień na dziś i przycisk Otwórz dzisiaj ponownie" width="760">
+
 **Checkout i zamówienia** (moduł do włączenia)
 - **Klasyczny checkout** - kafelki z terminami. **Checkout blokowy** - te same kafelki jako blok „Termin wysyłki”, który można przesuwać w edytorze (WooCommerce 10.1+).
 - Serwer sprawdza termin przy składaniu zamówienia. Termin, który zamknął się na otwartej stronie, jest odrzucany z komunikatem.
@@ -90,6 +92,8 @@ Klient, który nie wie, kiedy dostanie paczkę, odkłada zakup. Ta wtyczka mówi
 - **Limit zamówień na dzień wysyłki** - dzień, który osiągnął limit, znika z kafelków, a widget przechodzi do następnego terminu.
 - **Wolne miejsca i pełne dni** (przy limicie) - kafelki mogą pokazywać „Zostały 3 miejsca” od wybranej liczby wolnych miejsc, a pełny
   dzień może na nich zostać, wyszarzony z napisem „Brak miejsc”, zamiast znikać.
+
+  <img src=".wordpress-org/pl/screenshot-10.png" alt="Kafelki terminów z napisami „Zostało 1 miejsce”, „Zostały 2 miejsca” i pełnym dniem wyszarzonym jako „Brak miejsc”" width="464">
 - Odbiór osobisty nie wymaga daty. Zgodność z HPOS.
 
 **Dla programistów**

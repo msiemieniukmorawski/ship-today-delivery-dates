@@ -41,7 +41,7 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
   </tr>
   <tr>
     <td valign="top"><img src=".wordpress-org/screenshot-3.png" alt="Date tiles at checkout"></td>
-    <td valign="top"><img src=".wordpress-org/screenshot-6.png" alt="Orders list with the Shipping column"></td>
+    <td valign="top"><img src=".wordpress-org/screenshot-6.png" alt="Orders list with the Shipping column and the No more shipping today button"></td>
   </tr>
 </table>
 
@@ -52,13 +52,13 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
 <details>
 <summary>Settings: shipping days, automatic display, shipping methods and Checkout</summary>
 
-<p align="center"><img src=".wordpress-org/screenshot-4.png" alt="Shipping days settings and upcoming dates" width="820"></p>
+<p align="center"><img src=".wordpress-org/screenshot-4.png" alt="Shipping days, excluded date ranges, extra shipping days and upcoming dates" width="820"></p>
 
 <p align="center"><img src=".wordpress-org/screenshot-7.png" alt="Automatic display of the widget: page, position and priority" width="820"></p>
 
 <p align="center"><img src=".wordpress-org/screenshot-9.png" alt="Shipping methods section with own cutoff times and upcoming dates" width="820"></p>
 
-<p align="center"><img src=".wordpress-org/screenshot-8.png" alt="Checkout section with tiles, texts and order dates" width="820"></p>
+<p align="center"><img src=".wordpress-org/screenshot-8.png" alt="Checkout section with tiles, order limit, texts and order dates" width="820"></p>
 
 </details>
 
@@ -80,6 +80,8 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
   too much work), and **Reopen today** undoes it. Today then behaves like an excluded date and the closure ends by itself at midnight
   (shop timezone). Orders already placed for today stay as they are; their number is shown with a link to them.
 
+  <img src=".wordpress-org/screenshot-11.png" alt="Orders list after closing today: the message with the number of orders for today and the Reopen today button" width="760">
+
 **Checkout and orders** (optional module)
 - **Classic checkout** - date tiles. **Block checkout** - the same tiles as a "Ship date" block you can move in the editor (WooCommerce 10.1+).
 - The server checks the date when the order is placed. A date that closed while the page was open is rejected with a message.
@@ -90,6 +92,8 @@ A customer who doesn't know when the parcel will arrive puts off buying. This pl
 - **Order limit per ship day** - a day that has reached the limit disappears from the tiles and the widget moves on to the next date.
 - **Places left and full days** (with the limit) - tiles can say "3 places left" from a number of free places you choose, and a full day
   can stay on them, greyed out and marked "Fully booked", instead of disappearing.
+
+  <img src=".wordpress-org/screenshot-10.png" alt="Date tiles with 1 place left, 2 places left and a full day greyed out as Fully booked" width="464">
 - Local pickup doesn't require a date. HPOS compatible.
 
 **For developers**
