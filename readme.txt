@@ -128,12 +128,14 @@ This plugin connects to the OpenHolidays API (https://www.openholidaysapi.org/),
 1. The notice widget with the countdown to today's cutoff time.
 2. The "next slot" mode with the delivery date.
 3. Ship date tiles in the classic checkout.
-4. Shipping weekdays, cutoff times and the next slots preview in the settings.
+4. Shipping weekdays and cutoff times, excluded date ranges, extra shipping days and the next slots preview in the settings.
 5. The "Style" section with the live preview.
-6. Ship date column and filter in the orders list.
+6. Ship date column, filter and the "No more shipping today" button in the orders list.
 7. Automatic display of the widget: page, position and priority.
-8. The Checkout section: tiles, texts and dates in orders.
+8. The Checkout section: tiles, order limit, texts and dates in orders.
 9. The Shipping methods section: own cutoff times and upcoming dates for a method.
+10. Ship date tiles with places left and a full day shown as "Fully booked".
+11. The orders list after "No more shipping today": the number of orders for today and the button to reopen.
 
 == Changelog ==
 
